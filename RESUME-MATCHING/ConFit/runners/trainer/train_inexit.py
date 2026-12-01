@@ -3,7 +3,7 @@ from dataclasses import dataclass, field, asdict
 from transformers import AutoTokenizer, HfArgumentParser, set_seed
 from torch.utils.data import DataLoader
 from pytorch_lightning.callbacks import LearningRateMonitor, ModelCheckpoint
-from pytorch_lightning.loggers import WandbLogger
+from pytorch_lightning.loggers import CSVLogger
 from src.model.inexit import InEXITModelArguments, InEXITModel
 from src.config.dataset import DATASET_CONFIG
 from src.preprocess.dataset import RJPairDataset, rj_pair_collate_fn
@@ -15,7 +15,6 @@ from src.utils.test_score_networks import (
 )
 import pytorch_lightning as pl
 import pandas as pd
-import wandb
 import os
 import sys
 import json
@@ -34,12 +33,6 @@ class TrainingArguments:
     max_epochs: int = field(default=10, metadata={"help": "Max epochs."})
     train_batch_size: int = field(default=16, metadata={"help": "Train batch size."})
     val_batch_size: int = field(default=8, metadata={"help": "Validation batch size."})
-    log_group: str = field(
-        default="aliyun",
-        metadata={
-            "help": "The name of the wandb run group to which the experiment belongs."
-        },
-    )
     seed: int = field(default=42, metadata={"help": "Random seed."})
     no_save: bool = field(
         default=False,
@@ -238,10 +231,6 @@ def test_inexit(
         test_args=test_args,
     )
 
-    eval_results_w_prefix = {}
-    for k, v in eval_results.items():
-        eval_results_w_prefix[f"test/{k}"] = v
-    wandb.log(eval_results_w_prefix)
     return
 
 
@@ -256,22 +245,7 @@ def main(
         model_args, trainer_args, data_args
     )
 
-    ## logger
-    run = wandb.init(
-        project="resume",
-        group=trainer_args.log_group,
-        config={
-            "model_args": asdict(model_args),
-            "trainer_args": asdict(trainer_args),
-            "data_args": asdict(data_args),
-        },
-    )
-    wandb_logger = WandbLogger(
-        experiment=run,  # the run you initialized via wandb.init
-        resume=None,
-        project="resume",
-        log_model=False,
-    )
+    logger = CSVLogger(save_dir=trainer_args.save_path, name="logs")
 
     ## callbacks
     lr_monitor = LearningRateMonitor(logging_interval="step")
@@ -290,7 +264,7 @@ def main(
         strategy="ddp",
         accelerator="gpu",
         devices=len(os.environ["CUDA_VISIBLE_DEVICES"].split(",")),
-        logger=wandb_logger,
+        logger=logger,
         log_every_n_steps=trainer_args.log_every_n_steps,
         default_root_dir=trainer_args.save_path,
         max_epochs=trainer_args.max_epochs,

@@ -8,7 +8,6 @@ from tqdm.auto import tqdm
 from typing import List, Dict
 import pickle
 import torch
-import wandb
 import random
 import csv
 
@@ -33,7 +32,7 @@ class DocumentDataset(torch.utils.data.Dataset):
             random.seed(42)
             random.shuffle(self.data)
         return
-    
+
     def encode_into_tokenized_chunks(self, text: str):
         all_tokenized = self.tokenizer(
             text,
@@ -200,18 +199,9 @@ if __name__ == "__main__":
         save_strategy = "steps",
         save_steps = 2000,
         save_total_limit = 1,
-        report_to = "wandb",
+        report_to = "none",
         push_to_hub=False,
     )
-
-    if 'wandb' in training_args.report_to:
-        run = wandb.init(
-            project='resume',
-            entity='tamarin',
-            name=training_args.output_dir.split("/")[-1] or None,
-            group='resume_mlm',
-            config=training_args.to_dict(),
-        )
 
     trainer = Trainer(
         model=model,
@@ -223,4 +213,4 @@ if __name__ == "__main__":
     )
 
     trainer.train()
-    
+

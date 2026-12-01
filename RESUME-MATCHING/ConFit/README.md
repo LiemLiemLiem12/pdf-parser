@@ -9,8 +9,7 @@ This repository contains an official implementation of ConFit, which is describe
 ## Dependencies
 
 1. install the required packages with `pip install -r requirements.txt`
-2. make sure you have a `wandb` account and have logged in with `wandb login` (if not you need to remove the `wandb` related code in the scripts)
-3. run `export PYTHONPATH=$(pwd)` before running any scripts in this repository
+2. run `export PYTHONPATH=$(pwd)` before running any scripts in this repository
 
 ## Data
 
@@ -46,7 +45,6 @@ python runners/trainer/train_confit.py \
 --finegrained_loss noop \
 --pretrained_encoder bert-base-multilingual-cased \
 --temperature 1.0 \
---log_group IntelliPro/confit \
 --do_both_rj_hard_neg true
 ```
 
@@ -75,7 +73,6 @@ python runners/trainer/train_confit.py \
 --hidden_size 1024 \
 --query_prefix query \
 --temperature 1.0 \
---log_group IntelliPro/confit \
 --do_both_rj_hard_neg true \
 --strategy deepspeed_stage_2 \
 --precision bf16
@@ -97,7 +94,6 @@ runners/trainer/train_confit.py \
 --num_suit_encoder_layers 0 \
 --pretrained_encoder bert-base-chinese \
 --temperature 1.0 \
---log_group aliyun/confit \
 --do_both_rj_hard_neg true
 ```
 
@@ -120,7 +116,6 @@ python runners/trainer/train_confit.py \
 --hidden_size 1024 \
 --query_prefix query \
 --temperature 1.0 \
---log_group aliyun/confit \
 --do_both_rj_hard_neg true
 ```
 
@@ -144,8 +139,7 @@ python runners/trainer/train_inexit.py \
 --train_batch_size 8 --val_batch_size 8 \
 --pretrained_encoder bert-base-multilingual-cased \
 --gradient_accumulation_steps 2 \
---weight_decay 1e-2 \
---log_group IntelliPro
+--weight_decay 1e-2
 ```
 
 Train **DPGNN** with BERT on the IntelliPro data:
@@ -166,7 +160,6 @@ python runners/trainer/train_dpgnn.py \
 --val_batch_size 8 \
 --gradient_accumulation_steps 2 \
 --weight_decay 1e-2 \
---log_group IntelliPro/dpgnn \
 --pretrained_encoder bert-base-chinese \
 --do_normalize true
 ```
@@ -187,8 +180,7 @@ python runners/trainer/train_mvcon.py \
 --train_batch_size 4 --val_batch_size 4 \
 --pretrained_encoder bert-base-multilingual-cased \
 --gradient_accumulation_steps 4 \
---weight_decay 1e-2 \
---log_group IntelliPro
+--weight_decay 1e-2
 ```
 
 ## Evaluation
@@ -235,8 +227,7 @@ Evaluating neural models we trained before
   --classification_data_path dataset/IntelliPro/test_classification_data.jsonl \
   --rank_resume_data_path dataset/IntelliPro/rank_resume.json \
   --rank_job_data_path dataset/IntelliPro/rank_job.json \
-  --dataset_type IntelliPro \
-  --wandb_run_id rcskbb25  # if you want to log the results to a wandb run
+  --dataset_type IntelliPro
   ```
 - evaluate InEXIT on the IntelliPro dataset:
   ```bash
@@ -249,8 +240,7 @@ Evaluating neural models we trained before
   --classification_data_path dataset/IntelliPro/test_classification_data.jsonl \
   --rank_resume_data_path dataset/IntelliPro/rank_resume.json \
   --rank_job_data_path dataset/IntelliPro/rank_job.json \
-  --dataset_type IntelliPro \
-  --wandb_run_id uytnmv1q  # if you want to log the results to a wandb run
+  --dataset_type IntelliPro
   ```
 - evaluate DPGNN on the IntelliPro dataset:
   ```bash

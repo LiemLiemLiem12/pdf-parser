@@ -15,7 +15,6 @@ import torch
 import os
 import json
 import sys
-import wandb
 
 
 os.environ["TOKENIZERS_PARALLELISM"] = "true"
@@ -27,14 +26,6 @@ class ModelArguments:
         default="epoch=3-step=5532.ckpt",
         metadata={"help": "Name of the model checkpoint file"},
     )
-
-@dataclass
-class LoggingArguments:
-    wandb_run_id: str = field(
-        default="",
-        metadata={"help": "wandb run id to log to. If empty, will not log to wandb"},
-    )
-
 
 def load_model(test_args: EmbeddingNetworkTestArguments, model_args: ModelArguments):
     model_args_file = os.path.join(test_args.model_path, "model_args.json")
@@ -52,7 +43,7 @@ def load_model(test_args: EmbeddingNetworkTestArguments, model_args: ModelArgume
     return model, loaded_model_args
 
 
-def main(test_args: EmbeddingNetworkTestArguments, model_args: ModelArguments, logging_args: LoggingArguments):
+def main(test_args: EmbeddingNetworkTestArguments, model_args: ModelArguments):
     set_seed(test_args.seed)
     all_test_data = load_test_data(test_args)
     model, loaded_model_args = load_model(test_args, model_args)
@@ -74,40 +65,24 @@ def main(test_args: EmbeddingNetworkTestArguments, model_args: ModelArguments, l
     ## evaluate speed
     eval_speed = evaluate_speed(model, loaded_model_args, test_args, all_test_data)
 
-    if logging_args.wandb_run_id != "":
-        wandb.init(
-            project="resume",
-            id=logging_args.wandb_run_id,
-            resume="must"
-        )
-        eval_results_w_prefix = {}
-        for k, v in eval_results.items():
-            eval_results_w_prefix[f"test/{k}"] = v
-        for k, v in eval_speed.items():
-            eval_results_w_prefix[f"test/{k}"] = v
-        wandb.log(eval_results_w_prefix)
-        wandb.finish()
     return
 
 
 if __name__ == "__main__":
     parser = HfArgumentParser(
-        dataclass_types=(EmbeddingNetworkTestArguments, ModelArguments, LoggingArguments),
+        dataclass_types=(EmbeddingNetworkTestArguments, ModelArguments),
         description="resume matching testing",
     )
     if len(sys.argv) == 2 and sys.argv[1].endswith(".json"):
         # If we pass only one argument to the script and it's the path to a json file,
         # let's parse it to get our arguments.
-        test_args, model_args, logging_args = parser.parse_json_file(
+        test_args, model_args = parser.parse_json_file(
             json_file=os.path.abspath(sys.argv[1])
         )
     else:
-        test_args, model_args, logging_args = parser.parse_args_into_dataclasses()
+        test_args, model_args = parser.parse_args_into_dataclasses()
     print("received test_args:")
     print(json.dumps(asdict(test_args), indent=2, sort_keys=True))
     print("received model_args:")
     print(json.dumps(asdict(model_args), indent=2, sort_keys=True))
-    print("received logging_args:")
-    print(json.dumps(asdict(logging_args), indent=2, sort_keys=True))
-
-    main(test_args, model_args, logging_args)
+    main(test_args, model_args)

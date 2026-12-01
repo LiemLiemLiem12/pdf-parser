@@ -7,9 +7,12 @@ pandas==1.5.2
 pytorch_lightning==1.9.5
 regex==2022.10.31
 scikit_learn==1.2.0
-torch==2.0.0a0+1767026  # try torch==2.0.1 if you encounter issues
+torch==2.0.1  # try torch==2.0.1 if you encounter issues
 torchmetrics==1.2.0
 tqdm==4.65.0
 transformers==4.31.0
-wandb==0.15.12
 xgboost==1.7.1
+datasets==3.6.0
+setuptools==80.9.0
+contourpy==1.1.1
+matplotlib==3.7.3

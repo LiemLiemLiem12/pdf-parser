@@ -1,6 +1,5 @@
 from abc import ABC, abstractmethod
 import pytorch_lightning as pl
-import wandb
 
 class BaseModel(pl.LightningModule, ABC):
     """shared functions across all models in this project
@@ -19,15 +18,6 @@ class BaseModel(pl.LightningModule, ABC):
             metric = metric.to(preds.device)
             m = metric(preds, labels)
 
-            # defines summary metrics for wandb
-            if self.trainer.global_step == 0 and wandb.run is not None:
-                if m.dim() == 0:
-                    wandb.define_metric(f"train/{name}_epoch", summary='max')
-                else:
-                    for i in range(len(m)):
-                        wandb.define_metric(f"train/class{i}_{name}_epoch", summary='max')
-                        wandb.define_metric(f"val/class{i}_{name}_epoch", summary='max')
-            
             # log metrics
             if m.dim() == 0:
                 self.log(
