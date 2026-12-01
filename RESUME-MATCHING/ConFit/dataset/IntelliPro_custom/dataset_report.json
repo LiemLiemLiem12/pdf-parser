@@ -1,0 +1,45 @@
+{
+  "source": "cnamuangtoun/resume-job-description-fit",
+  "local_csv": [
+    "RESUME-MATCHING\\ConFit\\dataset\\IntelliPro_custom\\test.csv"
+  ],
+  "seed": 42,
+  "raw_rows": 1759,
+  "conflicting_label_rows_removed": 0,
+  "potential_fit_rows_removed_after_conflict_filter": 444,
+  "duplicate_binary_rows_removed": 0,
+  "usable_pairs": 1315,
+  "unique_resumes": 437,
+  "unique_jobs": 71,
+  "split_protocol": "pooled, stratified pair-level 80/10/10; not a cold-start or official source split",
+  "splits": {
+    "train": {
+      "pairs": 1052,
+      "positive": 366,
+      "negative": 686,
+      "resumes": 399,
+      "jobs": 71
+    },
+    "valid": {
+      "pairs": 131,
+      "positive": 46,
+      "negative": 85,
+      "resumes": 102,
+      "jobs": 49
+    },
+    "test": {
+      "pairs": 132,
+      "positive": 46,
+      "negative": 86,
+      "resumes": 115,
+      "jobs": 46
+    }
+  },
+  "train_test_shared_resumes": 94,
+  "train_test_shared_jobs": 46,
+  "rank_resume_queries": 13,
+  "rank_job_queries": 9,
+  "ranking_protocol": "test-only observed pairs, at least one positive and one negative per query; no inferred negatives",
+  "feature_policy": "raw text in main field; recognized line headings optionally extracted; missing fields UNKNOWN; no augmentation",
+  "label_policy": "Good Fit=1, No Fit=0, Potential Fit excluded; not actual interview outcomes"
+}
