@@ -1,0 +1,34 @@
+# Cấu hình trung tâm cho CV-JD Matching & Ranking Engine
+
+[ml]
+# Backend sinh vector: "bge-m3" (chuẩn Transformer đa ngôn ngữ) hoặc "hashing" (nhẹ offline/test)
+encoder_backend = "bge-m3"
+encoder_model_name = "BAAI/bge-m3"
+reranker_model_name = "BAAI/bge-reranker-v2-m3"
+vector_dimension = 1024
+device = "auto"
+batch_size = 32
+
+[scoring]
+# Trọng số Hybrid Multi-Field Scoring: w1 + w2 + w3 = 1.0
+skills_weight = 0.45
+experience_weight = 0.35
+role_weight = 0.20
+
+# Tỷ trọng giữa Exact Skill Match và Semantic Skill Match trong S_skills
+skill_exact_weight = 0.50
+nice_to_have_share = 0.15
+
+# Tỷ trọng pha trộn điểm Cross-Encoder khi bật --rerank
+rerank_blend_weight = 0.35
+
+[constraints]
+# Ngưỡng sàn hệ số phạt khi thiếu năm kinh nghiệm hoặc sai lệch bằng cấp
+min_experience_penalty_floor = 0.30
+education_mismatch_penalty = 0.90
+missing_education_penalty = 0.95
+
+[storage]
+# Giai đoạn 1: Lưu trực tiếp xuống file .faiss trên ổ cứng
+faiss_index_path = "data/storage/candidates.faiss"
+taxonomy_path = "data/skill_taxonomy.json"

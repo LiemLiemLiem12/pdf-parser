@@ -1,0 +1,8 @@
+{
+  "cv_id": "CV_98412",
+  "role_title": "Backend Developer",
+  "skills": ["JavaScript", "TypeScript", "Node.js", "NestJS", "MySQL", "PostgreSQL", "Docker", "AWS EC2"],
+  "experience_years": 3.5,
+  "education_level": "Bachelor",
+  "experience_summary": "3.5 năm kinh nghiệm phát triển RESTful API và microservices bằng NestJS/Node.js. Từng tối ưu hóa hiệu năng PostgreSQL giảm 40% độ trễ truy vấn và triển khai hệ thống trên AWS EC2 với Docker."
+}
