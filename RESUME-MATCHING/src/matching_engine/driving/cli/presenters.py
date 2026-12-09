@@ -102,12 +102,15 @@ def present_evaluation_report(
         )
 
     stream.write(
-        f"\n=== BÁO CÁO ĐÁNH GIÁ MÔ HÌNH (K = {report.k}, "
-        f"JDs = {report.num_queries}, Pairs = {report.num_pairs}) ===\n"
+        f"\n=== BÁO CÁO ĐÁNH GIÁ MÔ HÌNH ({report.evaluation_mode}, K = {report.k}, "
+        f"JDs = {report.num_queries} [Có dương = {report.num_queries_with_positives}], "
+        f"Pairs = {report.num_pairs}) ===\n"
     )
-    stream.write(f"  * NDCG@{report.k:<4}: {report.ndcg_at_k:.4f}\n")
-    stream.write(f"  * MRR      : {report.mrr:.4f}\n")
-    stream.write(f"  * Recall@{report.k:<2}: {report.recall_at_k:.4f}\n")
+    stream.write(f"  * NDCG@{report.k:<4}          : {report.ndcg_at_k:.4f}\n")
+    stream.write(f"  * MRR                : {report.mrr:.4f}\n")
+    stream.write(f"  * Recall@{report.k:<2}          : {report.recall_at_k:.4f}\n")
+    stream.write(f"  * Condensed NDCG@{report.k:<4}: {report.condensed_ndcg_at_k:.4f}\n")
+    stream.write(f"  * Condensed MRR      : {report.condensed_mrr:.4f}\n")
 
     if output_path is not None:
         stream.write(f"\n[OK] Đã xuất báo cáo đánh giá JSON ra: {output_path}\n")

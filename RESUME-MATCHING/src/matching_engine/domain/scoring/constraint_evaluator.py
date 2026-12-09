@@ -88,16 +88,20 @@ class ConstraintEvaluator:
         req_exp = jd.min_experience_years
         cv_exp = cv.experience_years
         if req_exp <= 0.0:
-            notes.append(f"Không yêu cầu kinh nghiệm tối thiểu (ứng viên: {cv_exp:.1f} năm)")
+            notes.append(
+                f"No minimum experience required (candidate: {cv_exp:.1f} years)"
+            )
         elif cv_exp >= req_exp:
-            notes.append(f"Đạt yêu cầu kinh nghiệm ({cv_exp:.1f} >= {req_exp:.1f} năm)")
+            notes.append(
+                f"Meets experience requirement ({cv_exp:.1f} >= {req_exp:.1f} years)"
+            )
         else:
             ratio = cv_exp / req_exp
             exp_factor = max(self._min_exp_floor, ratio)
             penalty *= exp_factor
             notes.append(
-                f"Thiếu năm kinh nghiệm ({cv_exp:.1f} < {req_exp:.1f} năm, "
-                f"hệ số điều chỉnh {exp_factor:.2f})"
+                f"Insufficient experience ({cv_exp:.1f} < {req_exp:.1f} years, "
+                f"adjustment factor {exp_factor:.2f})"
             )
 
         # 2. Kiểm tra trình độ học vấn (nếu JD có yêu cầu)
@@ -107,12 +111,12 @@ class ConstraintEvaluator:
             if cv_edu_rank is None:
                 penalty *= self._missing_edu
                 notes.append(
-                    f"Chưa ghi nhận thông tin bằng cấp so với yêu cầu ({jd.education_level})"
+                    f"Education level not specified compared to requirement ({jd.education_level})"
                 )
             elif cv_edu_rank < req_edu_rank:
                 penalty *= self._edu_mismatch
                 notes.append(
-                    f"Bằng cấp thấp hơn yêu cầu ({cv.education_level} < {jd.education_level})"
+                    f"Education level below requirement ({cv.education_level} < {jd.education_level})"
                 )
 
         clamped_penalty = max(1e-4, min(1.0, penalty))

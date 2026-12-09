@@ -1,0 +1,591 @@
+{
+  "jd": {
+    "jd_id": "JD_2026_0086",
+    "role_title": "Electrical / Industrial Engineer",
+    "must_have_skills": [
+      "System Design",
+      "Electrical Engineering",
+      "Network Administration"
+    ],
+    "nice_to_have_skills": [],
+    "min_experience_years": 2.0,
+    "education_level": "Bachelor",
+    "experience_requirements": "Yêu cầu tối thiểu 2.0 năm kinh nghiệm cho vị trí Electrical / Industrial Engineer (trình độ Bachelor). Trọng tâm làm việc với: System Design, Electrical Engineering, Network Administration."
+  },
+  "candidates": [
+    {
+      "cv_id": "CV_0002",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "XML",
+        "SAP",
+        "Project Management",
+        "Technical Leadership",
+        "Electrical Engineering"
+      ],
+      "experience_years": 14.0,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0042",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Python",
+        "Java",
+        "C",
+        "Docker",
+        "Linux",
+        "System Design",
+        "Cybersecurity",
+        "Microsoft Office",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 7.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0043",
+      "role_title": "Supply Chain / Operations Manager",
+      "skills": [
+        "Manual Testing",
+        "Accounting",
+        "Audit",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Supply Chain & Logistics",
+        "Quality Control",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 1.0,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0048",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Project Management",
+        "Supply Chain & Logistics",
+        "Quality Control",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 5.5,
+      "education_level": "Associate"
+    },
+    {
+      "cv_id": "CV_0054",
+      "role_title": "Supply Chain / Operations Manager",
+      "skills": [
+        "SQL",
+        "SQL Server",
+        "ETL",
+        "Data Modeling",
+        "Business Intelligence",
+        "Agile",
+        "Business Analysis",
+        "Microsoft Excel",
+        "Supply Chain & Logistics",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 5.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0064",
+      "role_title": "Data Engineer / Architect",
+      "skills": [
+        "Shell Scripting",
+        "SQL",
+        "SQL Server",
+        "ETL",
+        "Azure",
+        "Data Analysis",
+        "Salesforce",
+        "System Design",
+        "Agile",
+        "Project Management",
+        "Business Analysis",
+        "Audit",
+        "Budgeting & Forecasting",
+        "Supply Chain & Logistics",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 13.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0073",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Dynamics 365",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 4.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0095",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Manual Testing",
+        "SAP",
+        "Project Management",
+        "Technical Leadership",
+        "Microsoft Office",
+        "Supply Chain & Logistics",
+        "Quality Control",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 9.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0098",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        ".NET",
+        "Automation Testing",
+        "Project Management",
+        "Audit",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Supply Chain & Logistics",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 15.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0111",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Project Management",
+        "Sales & Business Development",
+        "Quality Control",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 9.5,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0113",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "C++",
+        "SAP",
+        "Agile",
+        "Project Management",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 15.0,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0148",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "C++",
+        "C",
+        "JIRA",
+        "Accounts Payable / Receivable",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Electrical Engineering"
+      ],
+      "experience_years": 10.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0153",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Dynamics 365",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 9.5,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0201",
+      "role_title": "Senior Software Engineer",
+      "skills": [
+        "JavaScript",
+        "Ruby",
+        "Shell Scripting",
+        "SQL",
+        "HTML",
+        "CSS",
+        "React",
+        "Redux",
+        "jQuery",
+        "Bootstrap",
+        "Ruby on Rails",
+        "MySQL",
+        "SQL Server",
+        "MongoDB",
+        "Redis",
+        "Elasticsearch",
+        "Cassandra",
+        "Apache Spark",
+        "Kafka",
+        "Databricks",
+        "Azure",
+        "Git",
+        "Linux",
+        "DevOps",
+        "Manual Testing",
+        "Automation Testing",
+        "System Design",
+        "Cybersecurity",
+        "Agile",
+        "Scrum",
+        "Customer Service",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 6.0,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0225",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "SAP",
+        "Audit",
+        "Supply Chain & Logistics",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 6.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0240",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Customer Service",
+        "Electrical Engineering"
+      ],
+      "experience_years": 12.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0242",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Audit",
+        "Electrical Engineering"
+      ],
+      "experience_years": 11.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0247",
+      "role_title": "Senior QA & Automation Engineer",
+      "skills": [
+        "Java",
+        "C++",
+        "C",
+        "SQL",
+        "HTML",
+        "XML",
+        ".NET",
+        "SQL Server",
+        "Oracle",
+        "Manual Testing",
+        "Automation Testing",
+        "JIRA",
+        "System Design",
+        "Agile",
+        "Scrum",
+        "Project Management",
+        "FinTech",
+        "Microsoft Excel",
+        "Quality Control",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 12.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0270",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Manual Testing",
+        "Financial Reporting",
+        "Audit",
+        "Electrical Engineering"
+      ],
+      "experience_years": 16.0,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0303",
+      "role_title": "Senior QA & Automation Engineer",
+      "skills": [
+        "Python",
+        "Java",
+        "JavaScript",
+        "R",
+        "SQL",
+        "HTML",
+        "CSS",
+        ".NET",
+        "SQL Server",
+        "Linux",
+        "Manual Testing",
+        "Automation Testing",
+        "JIRA",
+        "Tableau",
+        "Business Intelligence",
+        "System Design",
+        "Agile",
+        "Scrum",
+        "Project Management",
+        "Business Analysis",
+        "Quality Control",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 7.0,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0309",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "JavaScript",
+        "Project Management",
+        "Technical Leadership",
+        "Audit",
+        "Quality Control",
+        "Electrical Engineering"
+      ],
+      "experience_years": 14.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0310",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 10.0,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0342",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Manual Testing",
+        "Machine Learning",
+        "Electrical Engineering"
+      ],
+      "experience_years": 19.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0388",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Audit",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 5.0,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0433",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "System Design",
+        "Electrical Engineering"
+      ],
+      "experience_years": 7.5,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0451",
+      "role_title": "Supply Chain / Operations Manager",
+      "skills": [
+        "SQL",
+        "SQL Server",
+        "ETL",
+        "Data Modeling",
+        "Business Intelligence",
+        "Agile",
+        "Business Analysis",
+        "Microsoft Excel",
+        "Supply Chain & Logistics",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 5.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0469",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Linux",
+        "Project Management",
+        "Technical Leadership",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Customer Service",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 6.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0470",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 4.0,
+      "education_level": "Associate"
+    },
+    {
+      "cv_id": "CV_0471",
+      "role_title": "Senior Software Engineer",
+      "skills": [
+        "Python",
+        "Java",
+        "JavaScript",
+        "Perl",
+        "Shell Scripting",
+        "SQL",
+        "HTML",
+        "CSS",
+        "jQuery",
+        "Bootstrap",
+        ".NET",
+        "REST API",
+        "MySQL",
+        "SQL Server",
+        "MongoDB",
+        "Data Modeling",
+        "Git",
+        "Linux",
+        "Nginx",
+        "SharePoint",
+        "System Design",
+        "Agile",
+        "Project Management",
+        "Audit",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 26.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0479",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Audit",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 14.0,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0489",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Oracle",
+        "Salesforce",
+        "Audit",
+        "Microsoft Excel",
+        "Customer Service",
+        "Supply Chain & Logistics",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 25.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0501",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Project Management",
+        "Sales & Business Development",
+        "Quality Control",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 9.5,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0542",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Spring Boot",
+        "Linux",
+        "System Design",
+        "Project Management",
+        "Audit",
+        "Supply Chain & Logistics",
+        "Quality Control",
+        "Electrical Engineering"
+      ],
+      "experience_years": 10.0,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0554",
+      "role_title": "Supply Chain / Operations Manager",
+      "skills": [
+        "SQL",
+        "XML",
+        ".NET",
+        "SQL Server",
+        "Oracle",
+        "ETL",
+        "Manual Testing",
+        "JIRA",
+        "Business Intelligence",
+        "SharePoint",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Supply Chain & Logistics",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 7.5,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0603",
+      "role_title": "Electrical / Industrial Engineer",
+      "skills": [
+        "Audit",
+        "Electrical Engineering"
+      ],
+      "experience_years": 11.0,
+      "education_level": "Bachelor"
+    }
+  ]
+}

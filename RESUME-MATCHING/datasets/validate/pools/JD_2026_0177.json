@@ -1,0 +1,368 @@
+{
+  "jd": {
+    "jd_id": "JD_2026_0177",
+    "role_title": "Enterprise Specialist / Analyst",
+    "must_have_skills": [
+      "Domain Expertise",
+      "Communication",
+      "Problem Solving"
+    ],
+    "nice_to_have_skills": [],
+    "min_experience_years": 3.0,
+    "education_level": "Bachelor",
+    "experience_requirements": "Yêu cầu tối thiểu 3.0 năm kinh nghiệm cho vị trí Enterprise Specialist / Analyst (trình độ Bachelor). Trọng tâm làm việc với: Domain Expertise, Communication, Problem Solving."
+  },
+  "candidates": [
+    {
+      "cv_id": "CV_0031",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Tableau",
+        "Audit",
+        "Microsoft Excel"
+      ],
+      "experience_years": 6.5,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0040",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Data Modeling",
+        "Data Analysis",
+        "Accounts Payable / Receivable",
+        "Audit",
+        "Network Administration"
+      ],
+      "experience_years": 17.0,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0041",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Accounts Payable / Receivable",
+        "Microsoft Excel",
+        "Microsoft Office"
+      ],
+      "experience_years": 8.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0060",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Payroll",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Customer Service"
+      ],
+      "experience_years": 4.5,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0062",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Automation Testing",
+        "Audit",
+        "Quality Control",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 5.0,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0078",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Audit",
+        "Payroll"
+      ],
+      "experience_years": 10.5,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0099",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Accounting",
+        "Financial Reporting",
+        "Audit",
+        "Budgeting & Forecasting",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Customer Service"
+      ],
+      "experience_years": 13.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0200",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Accounting",
+        "Tax",
+        "Microsoft Office"
+      ],
+      "experience_years": 13.5,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0216",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "SAP",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Customer Service"
+      ],
+      "experience_years": 1.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0222",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Java",
+        "Customer Service",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 11.0,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0226",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Manual Testing",
+        "Business Intelligence",
+        "Microsoft Excel",
+        "Customer Service",
+        "Network Administration"
+      ],
+      "experience_years": 10.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0306",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Accounts Payable / Receivable",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Customer Service"
+      ],
+      "experience_years": 20.5,
+      "education_level": "Associate"
+    },
+    {
+      "cv_id": "CV_0313",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Accounts Payable / Receivable",
+        "Payroll",
+        "Microsoft Excel",
+        "Customer Service"
+      ],
+      "experience_years": 10.0,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0324",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Audit",
+        "Payroll"
+      ],
+      "experience_years": 16.5,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0350",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Customer Service",
+        "Electrical Engineering"
+      ],
+      "experience_years": 10.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0353",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Network Administration"
+      ],
+      "experience_years": 9.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0382",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Data Analysis",
+        "Reconciliation",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Customer Service"
+      ],
+      "experience_years": 8.0,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0398",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Manual Testing",
+        "Accounting",
+        "Audit",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Quality Control"
+      ],
+      "experience_years": 15.5,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0473",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Cybersecurity",
+        "Project Management",
+        "Electrical Engineering"
+      ],
+      "experience_years": 11.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0480",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Project Management",
+        "Accounts Payable / Receivable",
+        "Audit",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Customer Service",
+        "Supply Chain & Logistics",
+        "Network Administration"
+      ],
+      "experience_years": 10.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0510",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Technical Leadership",
+        "Audit",
+        "Quality Control",
+        "Electrical Engineering"
+      ],
+      "experience_years": 4.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0513",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Data Analysis",
+        "Business Intelligence",
+        "Project Management"
+      ],
+      "experience_years": 10.0,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0550",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Electrical Engineering"
+      ],
+      "experience_years": 3.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0560",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Electrical Engineering"
+      ],
+      "experience_years": 17.0,
+      "education_level": "Doctorate"
+    },
+    {
+      "cv_id": "CV_0567",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Express.js",
+        "Audit",
+        "Microsoft Office",
+        "Customer Service",
+        "Network Administration"
+      ],
+      "experience_years": 18.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0574",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Network Administration"
+      ],
+      "experience_years": 14.0,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0599",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Project Management",
+        "Microsoft Office",
+        "Customer Service",
+        "Human Resources"
+      ],
+      "experience_years": 9.5,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0606",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Microsoft Excel",
+        "Customer Service",
+        "Network Administration"
+      ],
+      "experience_years": 5.0,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0632",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Microsoft Office",
+        "Customer Service"
+      ],
+      "experience_years": 20.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0643",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Data Analysis",
+        "Accounting",
+        "Quality Control",
+        "Electrical Engineering",
+        "Network Administration"
+      ],
+      "experience_years": 17.0,
+      "education_level": "Bachelor"
+    }
+  ]
+}

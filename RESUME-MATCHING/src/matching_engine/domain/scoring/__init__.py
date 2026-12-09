@@ -10,7 +10,10 @@ from matching_engine.domain.scoring.hybrid_scorer import (
     cosine_similarity,
 )
 from matching_engine.domain.scoring.metrics import (
+    condensed_ndcg_at_k,
+    condensed_reciprocal_rank,
     dcg_at_k,
+    filter_judged_ids,
     ndcg_at_k,
     recall_at_k,
     reciprocal_rank,
@@ -21,8 +24,11 @@ __all__ = [
     "ConstraintEvaluation",
     "ConstraintEvaluator",
     "HybridScorer",
+    "condensed_ndcg_at_k",
+    "condensed_reciprocal_rank",
     "cosine_similarity",
     "dcg_at_k",
+    "filter_judged_ids",
     "ndcg_at_k",
     "recall_at_k",
     "reciprocal_rank",

@@ -1,0 +1,260 @@
+{
+  "num_jds": 36,
+  "num_cvs": 390,
+  "existing_pairs": 813,
+  "total_pooled_unjudged": 1886,
+  "per_jd": [
+    {
+      "jd_id": "JD_2026_0020",
+      "role_title": "Senior Accountant Organization: Jewish Family Service of San Diego",
+      "existing_pairs": 59,
+      "mandatory_count": 11,
+      "pooled_count": 30
+    },
+    {
+      "jd_id": "JD_2026_0027",
+      "role_title": "Salesforce Communication Cloud Business AnalystJob",
+      "existing_pairs": 83,
+      "mandatory_count": 19,
+      "pooled_count": 28
+    },
+    {
+      "jd_id": "JD_2026_0040",
+      "role_title": "Enterprise Specialist / Analyst",
+      "existing_pairs": 22,
+      "mandatory_count": 20,
+      "pooled_count": 30
+    },
+    {
+      "jd_id": "JD_2026_0053",
+      "role_title": "Enterprise Specialist / Analyst",
+      "existing_pairs": 23,
+      "mandatory_count": 110,
+      "pooled_count": 110
+    },
+    {
+      "jd_id": "JD_2026_0058",
+      "role_title": "Software Engineer / Developer",
+      "existing_pairs": 7,
+      "mandatory_count": 21,
+      "pooled_count": 30
+    },
+    {
+      "jd_id": "JD_2026_0072",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "existing_pairs": 10,
+      "mandatory_count": 88,
+      "pooled_count": 88
+    },
+    {
+      "jd_id": "JD_2026_0079",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "existing_pairs": 6,
+      "mandatory_count": 62,
+      "pooled_count": 62
+    },
+    {
+      "jd_id": "JD_2026_0086",
+      "role_title": "Electrical / Industrial Engineer",
+      "existing_pairs": 6,
+      "mandatory_count": 35,
+      "pooled_count": 35
+    },
+    {
+      "jd_id": "JD_2026_0088",
+      "role_title": "Supply Chain / Operations Manager",
+      "existing_pairs": 8,
+      "mandatory_count": 14,
+      "pooled_count": 30
+    },
+    {
+      "jd_id": "JD_2026_0089",
+      "role_title": "Business / Systems Analyst",
+      "existing_pairs": 26,
+      "mandatory_count": 49,
+      "pooled_count": 49
+    },
+    {
+      "jd_id": "JD_2026_0094",
+      "role_title": "Software Engineer / Developer",
+      "existing_pairs": 28,
+      "mandatory_count": 17,
+      "pooled_count": 30
+    },
+    {
+      "jd_id": "JD_2026_0108",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "existing_pairs": 21,
+      "mandatory_count": 70,
+      "pooled_count": 70
+    },
+    {
+      "jd_id": "JD_2026_0114",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "existing_pairs": 29,
+      "mandatory_count": 66,
+      "pooled_count": 66
+    },
+    {
+      "jd_id": "JD_2026_0117",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "existing_pairs": 16,
+      "mandatory_count": 65,
+      "pooled_count": 65
+    },
+    {
+      "jd_id": "JD_2026_0122",
+      "role_title": "Data Engineer / Architect",
+      "existing_pairs": 30,
+      "mandatory_count": 5,
+      "pooled_count": 30
+    },
+    {
+      "jd_id": "JD_2026_0177",
+      "role_title": "Enterprise Specialist / Analyst",
+      "existing_pairs": 9,
+      "mandatory_count": 0,
+      "pooled_count": 30
+    },
+    {
+      "jd_id": "JD_2026_0181",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "existing_pairs": 11,
+      "mandatory_count": 77,
+      "pooled_count": 77
+    },
+    {
+      "jd_id": "JD_2026_0183",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "existing_pairs": 7,
+      "mandatory_count": 77,
+      "pooled_count": 77
+    },
+    {
+      "jd_id": "JD_2026_0194",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "existing_pairs": 15,
+      "mandatory_count": 55,
+      "pooled_count": 55
+    },
+    {
+      "jd_id": "JD_2026_0204",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "existing_pairs": 5,
+      "mandatory_count": 57,
+      "pooled_count": 57
+    },
+    {
+      "jd_id": "JD_2026_0226",
+      "role_title": "Business / Systems Analyst",
+      "existing_pairs": 43,
+      "mandatory_count": 13,
+      "pooled_count": 30
+    },
+    {
+      "jd_id": "JD_2026_0241",
+      "role_title": "Electrical / Industrial Engineer",
+      "existing_pairs": 9,
+      "mandatory_count": 43,
+      "pooled_count": 43
+    },
+    {
+      "jd_id": "JD_2026_0256",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "existing_pairs": 4,
+      "mandatory_count": 65,
+      "pooled_count": 65
+    },
+    {
+      "jd_id": "JD_2026_0258",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "existing_pairs": 34,
+      "mandatory_count": 38,
+      "pooled_count": 38
+    },
+    {
+      "jd_id": "JD_2026_0259",
+      "role_title": "Business / Systems Analyst",
+      "existing_pairs": 70,
+      "mandatory_count": 27,
+      "pooled_count": 30
+    },
+    {
+      "jd_id": "JD_2026_0272",
+      "role_title": "Software Engineer / Developer",
+      "existing_pairs": 3,
+      "mandatory_count": 24,
+      "pooled_count": 30
+    },
+    {
+      "jd_id": "JD_2026_0280",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "existing_pairs": 1,
+      "mandatory_count": 68,
+      "pooled_count": 68
+    },
+    {
+      "jd_id": "JD_2026_0283",
+      "role_title": "Senior Backend Software Engineer",
+      "existing_pairs": 55,
+      "mandatory_count": 4,
+      "pooled_count": 30
+    },
+    {
+      "jd_id": "JD_2026_0292",
+      "role_title": "Business / Systems Analyst",
+      "existing_pairs": 13,
+      "mandatory_count": 19,
+      "pooled_count": 30
+    },
+    {
+      "jd_id": "JD_2026_0302",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "existing_pairs": 8,
+      "mandatory_count": 71,
+      "pooled_count": 71
+    },
+    {
+      "jd_id": "JD_2026_0308",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "existing_pairs": 12,
+      "mandatory_count": 108,
+      "pooled_count": 108
+    },
+    {
+      "jd_id": "JD_2026_0310",
+      "role_title": "Enterprise Specialist / Analyst",
+      "existing_pairs": 5,
+      "mandatory_count": 114,
+      "pooled_count": 114
+    },
+    {
+      "jd_id": "JD_2026_0315",
+      "role_title": "Electrical / Industrial Engineer",
+      "existing_pairs": 19,
+      "mandatory_count": 39,
+      "pooled_count": 39
+    },
+    {
+      "jd_id": "JD_2026_0316",
+      "role_title": "Electrical / Industrial Engineer",
+      "existing_pairs": 27,
+      "mandatory_count": 67,
+      "pooled_count": 67
+    },
+    {
+      "jd_id": "JD_2026_0322",
+      "role_title": "Business Analyst IVLocation: St. Louis, MO (Onsite from day one)",
+      "existing_pairs": 58,
+      "mandatory_count": 44,
+      "pooled_count": 44
+    },
+    {
+      "jd_id": "JD_2026_0326",
+      "role_title": "Data Engineer / Architect",
+      "existing_pairs": 31,
+      "mandatory_count": 12,
+      "pooled_count": 30
+    }
+  ]
+}

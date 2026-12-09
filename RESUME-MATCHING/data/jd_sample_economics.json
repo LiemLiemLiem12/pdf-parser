@@ -1,0 +1,9 @@
+{
+  "jd_id": "JD_ECON_001",
+  "role_title": "Financial & Business Analyst",
+  "must_have_skills": ["Financial Modeling", "Excel", "SQL", "Data Analysis", "Power BI"],
+  "nice_to_have_skills": ["Valuation", "Budgeting", "Forecasting", "Tableau"],
+  "min_experience_years": 3.0,
+  "education_level": "Bachelor",
+  "experience_requirements": "Build dynamic financial models, analyze revenue and cost drivers using SQL and Excel, prepare executive Power BI dashboards, and support quarterly budgeting and forecasting."
+}

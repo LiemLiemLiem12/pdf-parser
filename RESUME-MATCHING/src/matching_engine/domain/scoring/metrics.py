@@ -63,3 +63,36 @@ def recall_at_k(
 
     retrieved_relevant = sum(1 for cv_id in ranked_cv_ids[:k] if cv_id in relevant_ids)
     return retrieved_relevant / float(len(relevant_ids))
+
+
+def filter_judged_ids(
+    ranked_cv_ids: Sequence[str],
+    grade_by_cv_id: Mapping[str, int],
+) -> list[str]:
+    """Keep only judged cv_ids from ranked_cv_ids while preserving ranking order."""
+    return [cv_id for cv_id in ranked_cv_ids if cv_id in grade_by_cv_id]
+
+
+def condensed_ndcg_at_k(
+    ranked_cv_ids: Sequence[str],
+    grade_by_cv_id: Mapping[str, int],
+    k: int,
+) -> float:
+    """Compute NDCG@K on the condensed list (unjudged candidates removed)."""
+    condensed = filter_judged_ids(ranked_cv_ids, grade_by_cv_id)
+    return ndcg_at_k(condensed, grade_by_cv_id, k=k)
+
+
+def condensed_reciprocal_rank(
+    ranked_cv_ids: Sequence[str],
+    grade_by_cv_id: Mapping[str, int],
+    k: int | None = None,
+    min_relevant_grade: int = 2,
+) -> float:
+    """Compute Reciprocal Rank on the condensed list (unjudged candidates removed)."""
+    condensed = filter_judged_ids(ranked_cv_ids, grade_by_cv_id)
+    if k is not None:
+        if k <= 0:
+            return 0.0
+        condensed = condensed[:k]
+    return reciprocal_rank(condensed, grade_by_cv_id, min_relevant_grade=min_relevant_grade)

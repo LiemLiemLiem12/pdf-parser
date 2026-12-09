@@ -1,0 +1,579 @@
+{
+  "jd": {
+    "jd_id": "JD_2026_0020",
+    "role_title": "Senior Accountant Organization: Jewish Family Service of San Diego",
+    "must_have_skills": [
+      "Accounting",
+      "Financial Reporting",
+      "Reconciliation",
+      "Audit",
+      "Budgeting & Forecasting",
+      "Microsoft Excel"
+    ],
+    "nice_to_have_skills": [
+      "Microsoft Office"
+    ],
+    "min_experience_years": 5.0,
+    "education_level": "Bachelor",
+    "experience_requirements": "Yêu cầu tối thiểu 5.0 năm kinh nghiệm cho vị trí Senior Accountant Organization: Jewish Family Service of San Diego (trình độ Bachelor). Trọng tâm làm việc với: Accounting, Financial Reporting, Reconciliation, Audit, Budgeting & Forecasting, Microsoft Excel."
+  },
+  "candidates": [
+    {
+      "cv_id": "CV_0007",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Payroll",
+        "Microsoft Excel",
+        "Human Resources"
+      ],
+      "experience_years": 7.5,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0014",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Oracle",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Budgeting & Forecasting",
+        "Microsoft Excel"
+      ],
+      "experience_years": 7.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0059",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Budgeting & Forecasting",
+        "Payroll",
+        "Microsoft Excel",
+        "Sales & Business Development",
+        "Network Administration"
+      ],
+      "experience_years": 3.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0067",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "SQL",
+        "SQL Server",
+        "ETL",
+        "Azure",
+        "Data Analysis",
+        "Power BI",
+        "Project Management",
+        "Accounting",
+        "Reconciliation",
+        "Audit",
+        "Budgeting & Forecasting",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Supply Chain & Logistics",
+        "Network Administration",
+        "Human Resources"
+      ],
+      "experience_years": 8.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0082",
+      "role_title": "Senior QA & Automation Engineer",
+      "skills": [
+        "Manual Testing",
+        "Cybersecurity",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Customer Service"
+      ],
+      "experience_years": 11.5,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0093",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Accounting",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Budgeting & Forecasting",
+        "Payroll",
+        "Microsoft Excel"
+      ],
+      "experience_years": 12.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0099",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Accounting",
+        "Financial Reporting",
+        "Audit",
+        "Budgeting & Forecasting",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Customer Service"
+      ],
+      "experience_years": 13.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0117",
+      "role_title": "Systems / Network Administrator",
+      "skills": [
+        "Data Analysis",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Budgeting & Forecasting",
+        "Payroll",
+        "QuickBooks",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Supply Chain & Logistics"
+      ],
+      "experience_years": 7.5,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0159",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "SAP",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Microsoft Office",
+        "Supply Chain & Logistics"
+      ],
+      "experience_years": 6.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0228",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Budgeting & Forecasting",
+        "Payroll",
+        "Microsoft Excel",
+        "Customer Service"
+      ],
+      "experience_years": 13.0,
+      "education_level": "High School"
+    },
+    {
+      "cv_id": "CV_0251",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Data Analysis",
+        "SharePoint",
+        "Accounting",
+        "Audit",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Customer Service"
+      ],
+      "experience_years": 6.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0260",
+      "role_title": "Business / Systems Analyst",
+      "skills": [
+        "SQL",
+        "SQL Server",
+        "Data Analysis",
+        "Tableau",
+        "Business Intelligence",
+        "Project Management",
+        "Business Analysis",
+        "Accounts Payable / Receivable",
+        "Reconciliation",
+        "Audit",
+        "Budgeting & Forecasting",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Customer Service",
+        "Network Administration"
+      ],
+      "experience_years": 25.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0266",
+      "role_title": "Supply Chain / Operations Manager",
+      "skills": [
+        "SQL",
+        ".NET",
+        "Data Analysis",
+        "Project Management",
+        "Business Analysis",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Audit",
+        "Budgeting & Forecasting",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Digital Marketing",
+        "Supply Chain & Logistics",
+        "Quality Control"
+      ],
+      "experience_years": 13.5,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0278",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Business Intelligence",
+        "SAP",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "QuickBooks",
+        "Microsoft Excel",
+        "Customer Service"
+      ],
+      "experience_years": 17.5,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0289",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Dynamics 365",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Payroll",
+        "QuickBooks",
+        "NetSuite",
+        "Microsoft Office",
+        "Human Resources"
+      ],
+      "experience_years": 8.5,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0305",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Data Analysis",
+        "Tableau",
+        "Accounting",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Budgeting & Forecasting",
+        "QuickBooks",
+        "NetSuite",
+        "Microsoft Excel",
+        "Digital Marketing"
+      ],
+      "experience_years": 10.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0314",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Data Analysis",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Budgeting & Forecasting",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Quality Control"
+      ],
+      "experience_years": 3.0,
+      "education_level": "Associate"
+    },
+    {
+      "cv_id": "CV_0318",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Oracle",
+        "Business Intelligence",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Budgeting & Forecasting",
+        "Payroll",
+        "QuickBooks",
+        "Microsoft Excel",
+        "Microsoft Office"
+      ],
+      "experience_years": 7.5,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0325",
+      "role_title": "Senior QA & Automation Engineer",
+      "skills": [
+        "Manual Testing",
+        "Cybersecurity",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Customer Service",
+        "Human Resources"
+      ],
+      "experience_years": 11.5,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0334",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Oracle",
+        "Project Management",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Budgeting & Forecasting",
+        "NetSuite",
+        "Microsoft Excel"
+      ],
+      "experience_years": 5.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0395",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Oracle",
+        "Business Intelligence",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Budgeting & Forecasting",
+        "Payroll",
+        "QuickBooks",
+        "Microsoft Excel",
+        "Microsoft Office"
+      ],
+      "experience_years": 7.5,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0398",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Manual Testing",
+        "Accounting",
+        "Audit",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Quality Control"
+      ],
+      "experience_years": 15.5,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0447",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Oracle",
+        "Technical Leadership",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Budgeting & Forecasting",
+        "Payroll",
+        "QuickBooks",
+        "PeopleSoft",
+        "Human Resources"
+      ],
+      "experience_years": 9.0,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0463",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Reconciliation",
+        "Budgeting & Forecasting",
+        "Payroll",
+        "QuickBooks",
+        "FinTech",
+        "Microsoft Excel",
+        "Microsoft Office"
+      ],
+      "experience_years": 24.0,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0466",
+      "role_title": "Senior QA & Automation Engineer",
+      "skills": [
+        "Manual Testing",
+        "Business Intelligence",
+        "Accounting",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Quality Control"
+      ],
+      "experience_years": 7.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0477",
+      "role_title": "Sales & Account Executive",
+      "skills": [
+        "SAP",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Tax",
+        "Budgeting & Forecasting",
+        "Payroll",
+        "Microsoft Office",
+        "Customer Service",
+        "Supply Chain & Logistics",
+        "Human Resources"
+      ],
+      "experience_years": 10.0,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0486",
+      "role_title": "Enterprise Specialist / Analyst",
+      "skills": [
+        "Linux",
+        "SharePoint",
+        "Project Management",
+        "Audit",
+        "Budgeting & Forecasting",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Network Administration"
+      ],
+      "experience_years": 10.0,
+      "education_level": "Master"
+    },
+    {
+      "cv_id": "CV_0512",
+      "role_title": "Systems / Network Administrator",
+      "skills": [
+        "Data Analysis",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Budgeting & Forecasting",
+        "Payroll",
+        "QuickBooks",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Supply Chain & Logistics"
+      ],
+      "experience_years": 7.5,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0584",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Reconciliation",
+        "Payroll",
+        "Microsoft Excel",
+        "Microsoft Office",
+        "Customer Service"
+      ],
+      "experience_years": 14.0,
+      "education_level": "Bachelor"
+    },
+    {
+      "cv_id": "CV_0625",
+      "role_title": "Senior Accountant / Financial Analyst",
+      "skills": [
+        "SQL",
+        "SAP",
+        "Accounting",
+        "Accounts Payable / Receivable",
+        "Financial Reporting",
+        "Reconciliation",
+        "Audit",
+        "Tax",
+        "Budgeting & Forecasting",
+        "Payroll",
+        "QuickBooks",
+        "FinTech",
+        "Microsoft Excel",
+        "Microsoft Office"
+      ],
+      "experience_years": 22.0,
+      "education_level": "Master"
+    }
+  ]
+}

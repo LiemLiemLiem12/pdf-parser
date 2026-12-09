@@ -249,7 +249,10 @@ def build_container(
         taxonomy_repository=wired_tax_repo,
         reranker_port=wired_reranker,
     )
-    evaluation_service = EvaluationService(matching_service=matching_service)
+    evaluation_service = EvaluationService(
+        matching_service=matching_service,
+        candidate_repository=wired_repo,
+    )
 
     return AppContainer(
         settings=settings,

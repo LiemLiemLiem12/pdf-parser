@@ -1,0 +1,9 @@
+{
+  "jd_id": "JD_IT_001",
+  "role_title": "Senior Backend & Data Engineer (Python)",
+  "must_have_skills": ["Python", "SQL", "PostgreSQL", "Docker", "FastAPI"],
+  "nice_to_have_skills": ["Redis", "Kubernetes", "AWS", "PyTorch"],
+  "min_experience_years": 3.0,
+  "education_level": "Bachelor",
+  "experience_requirements": "Design and operate scalable Python microservices and data APIs with FastAPI, optimize relational queries in PostgreSQL, and containerize production workloads using Docker."
+}

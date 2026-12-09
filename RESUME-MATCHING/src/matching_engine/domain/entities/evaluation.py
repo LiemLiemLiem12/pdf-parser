@@ -64,6 +64,10 @@ class JDQueryEvaluation:
     reciprocal_rank: float
     recall_at_k: float
     evaluated_pairs: int
+    condensed_ndcg_at_k: float = 0.0
+    condensed_reciprocal_rank: float = 0.0
+    has_positive_labels: bool = True
+    has_graded_gain: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -71,6 +75,10 @@ class JDQueryEvaluation:
             "ndcg_at_k": round(self.ndcg_at_k, 4),
             "reciprocal_rank": round(self.reciprocal_rank, 4),
             "recall_at_k": round(self.recall_at_k, 4),
+            "condensed_ndcg_at_k": round(self.condensed_ndcg_at_k, 4),
+            "condensed_reciprocal_rank": round(self.condensed_reciprocal_rank, 4),
+            "has_positive_labels": self.has_positive_labels,
+            "has_graded_gain": self.has_graded_gain,
             "evaluated_pairs": self.evaluated_pairs,
         }
 
@@ -85,17 +93,27 @@ class EvaluationReport:
     ndcg_at_k: float
     mrr: float
     recall_at_k: float
+    condensed_ndcg_at_k: float = 0.0
+    condensed_mrr: float = 0.0
+    num_queries_with_positives: int = 0
+    num_queries_with_graded_gain: int = 0
+    evaluation_mode: str = "full_corpus"
     per_jd_results: tuple[JDQueryEvaluation, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "k": self.k,
+            "evaluation_mode": self.evaluation_mode,
             "num_queries": self.num_queries,
+            "num_queries_with_positives": self.num_queries_with_positives,
+            "num_queries_with_graded_gain": self.num_queries_with_graded_gain,
             "num_pairs": self.num_pairs,
             "metrics": {
                 f"ndcg@{self.k}": round(self.ndcg_at_k, 4),
                 "mrr": round(self.mrr, 4),
                 f"recall@{self.k}": round(self.recall_at_k, 4),
+                f"condensed_ndcg@{self.k}": round(self.condensed_ndcg_at_k, 4),
+                "condensed_mrr": round(self.condensed_mrr, 4),
             },
             "per_jd_results": [item.to_dict() for item in self.per_jd_results],
         }

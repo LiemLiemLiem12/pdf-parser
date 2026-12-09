@@ -1,6 +1,9 @@
 """Inbound Port & Application Service for CV-JD semantic matching and ranking."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Set as AbstractSet
+
+from matching_engine.domain.entities.candidate import CandidateRecord, RetrievedCandidate
 
 from matching_engine.domain.entities.job_description import JobDescription
 from matching_engine.domain.entities.match_result import MatchResult
@@ -22,6 +25,7 @@ class IMatchingService(ABC):
         top_k: int = 10,
         coarse_top_n: int = 50,
         use_reranker: bool = False,
+        candidate_cv_ids: AbstractSet[str] | None = None,
     ) -> list[MatchResult]:
         """Execute Two-Stage Retrieval & Hybrid Ranking for a JobDescription."""
 
@@ -61,6 +65,7 @@ class MatchingService(IMatchingService):
         top_k: int = 10,
         coarse_top_n: int = 50,
         use_reranker: bool = False,
+        candidate_cv_ids: AbstractSet[str] | None = None,
     ) -> list[MatchResult]:
         if top_k <= 0:
             return []
@@ -69,13 +74,23 @@ class MatchingService(IMatchingService):
         norm_jd = normalizer.normalize_jd(jd)
         jd_vectors = self._encoder.encode_jd(norm_jd)
 
-        # Giai đoạn 1: Coarse Retrieval qua Outbound Repository (.faiss ở Giai đoạn 1)
-        pool_limit = max(coarse_top_n, top_k)
-        retrieved = self._candidate_repo.search_similar(
-            query_vectors=jd_vectors,
-            top_k=pool_limit,
-            weights=self._scorer.weights,
-        )
+        # Giai đoạn 1: Coarse Retrieval (hoặc lấy trực tiếp tập CV chỉ định nếu judged-only)
+        retrieved: list[RetrievedCandidate | CandidateRecord]
+        if candidate_cv_ids is not None:
+            retrieved = []
+            for cv_id in sorted(candidate_cv_ids):
+                rec = self._candidate_repo.get_by_id(cv_id)
+                if rec is not None:
+                    retrieved.append(rec)
+        else:
+            pool_limit = max(coarse_top_n, top_k)
+            retrieved = list(
+                self._candidate_repo.search_similar(
+                    query_vectors=jd_vectors,
+                    top_k=pool_limit,
+                    weights=self._scorer.weights,
+                )
+            )
         if not retrieved:
             return []
 

@@ -18,6 +18,9 @@ from matching_engine.domain.normalization import SkillNormalizer  # noqa: E402
 from matching_engine.domain.scoring import (  # noqa: E402
     ConstraintEvaluator,
     HybridScorer,
+    condensed_ndcg_at_k,
+    condensed_reciprocal_rank,
+    filter_judged_ids,
     ndcg_at_k,
     recall_at_k,
     reciprocal_rank,
@@ -74,7 +77,7 @@ class DomainCoreTests(unittest.TestCase):
         )
         res_ok = evaluator.evaluate(qualified_cv, jd)
         self.assertAlmostEqual(res_ok.penalty, 1.0)
-        self.assertIn("Đạt yêu cầu kinh nghiệm (4.5 >= 4.0 năm)", res_ok.notes)
+        self.assertIn("Meets experience requirement (4.5 >= 4.0 years)", res_ok.notes)
 
         under_exp_cv = CVProfile(
             cv_id="CV_LOW",
@@ -123,7 +126,7 @@ class DomainCoreTests(unittest.TestCase):
         )
         self.assertEqual(
             detail.explanation.constraint_notes,
-            ("Đạt yêu cầu kinh nghiệm (3.5 >= 3.0 năm)",),
+            ("Meets experience requirement (3.5 >= 3.0 years)",),
         )
         self.assertGreater(detail.total_score, 0.90)
 
@@ -138,6 +141,18 @@ class DomainCoreTests(unittest.TestCase):
         self.assertLess(ndcg_at_k(suboptimal, grades, k=4), 1.0)
         self.assertAlmostEqual(reciprocal_rank(suboptimal, grades), 0.5)
         self.assertAlmostEqual(recall_at_k(suboptimal, grades, k=2), 0.5)
+
+    def test_condensed_metrics_ignore_unjudged_candidates(self) -> None:
+        grades = {"CV_A": 3, "CV_B": 2, "CV_C": 0}
+        ranked_with_unjudged = ["CV_U1", "CV_U2", "CV_A", "CV_U3", "CV_B", "CV_C"]
+
+        self.assertEqual(filter_judged_ids(ranked_with_unjudged, grades), ["CV_A", "CV_B", "CV_C"])
+        # Raw metrics penalize unjudged candidates at the top
+        self.assertLess(ndcg_at_k(ranked_with_unjudged, grades, k=3), 1.0)
+        self.assertAlmostEqual(reciprocal_rank(ranked_with_unjudged[:3], grades), 1.0 / 3.0)
+        # Condensed metrics ignore unjudged candidates and preserve judged order
+        self.assertAlmostEqual(condensed_ndcg_at_k(ranked_with_unjudged, grades, k=3), 1.0)
+        self.assertAlmostEqual(condensed_reciprocal_rank(ranked_with_unjudged, grades, k=3), 1.0)
 
 
 if __name__ == "__main__":

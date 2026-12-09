@@ -204,6 +204,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Bật Giai đoạn 3 Cross-Encoder Rerank khi đánh giá.",
     )
     p_eval.add_argument(
+        "--judged-only",
+        action="store_true",
+        help="Chỉ chấm điểm và xếp hạng trên tập CV đã gán nhãn của từng JD (bỏ CV unjudged).",
+    )
+    p_eval.add_argument(
         "--output",
         type=Path,
         default=None,
@@ -294,6 +299,7 @@ def run_cli(
                 k=args.k,
                 coarse_top_n=args.coarse_top_n,
                 use_reranker=bool(args.rerank),
+                judged_only=bool(args.judged_only),
             )
             present_evaluation_report(
                 report=report,
