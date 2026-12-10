@@ -1,0 +1,179 @@
+"""Composition Root (Dependency Injection / Wiring) for pdf_parser."""
+
+from __future__ import annotations
+
+import os
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+from pdf_parser.driven.extractors.pypdf_docx_extractor import PyPdfDocxExtractor
+from pdf_parser.driven.llm.mock_llm_adapter import MockLLMAdapter
+from pdf_parser.driven.llm.model_config import DEFAULT_MODEL_CONFIG_PATH, PROJECT_ROOT
+from pdf_parser.driven.llm.model_manager import ModelManager
+from pdf_parser.driven.llm.transformers_llm_adapter import TransformersLLMAdapter
+from pdf_parser.driven.storage.file_prompt_repository import (
+    DEFAULT_PROMPTS_DIR,
+    FilePromptRepository,
+)
+from pdf_parser.ports.inbound.parsing_service import CVParsingService, ICVParsingService
+from pdf_parser.ports.outbound.document_extractor_port import IDocumentExtractorPort
+from pdf_parser.ports.outbound.llm_generator_port import ILLMGeneratorPort
+from pdf_parser.ports.outbound.prompt_repository_port import IPromptRepositoryPort
+
+DEFAULT_PARSER_CONFIG_PATH = PROJECT_ROOT / "configs" / "parser.toml"
+InferenceMode = Literal["mock", "transformers"]
+
+
+@dataclass(frozen=True, slots=True)
+class ParserSettings:
+    """Typed runtime configuration loaded from `configs/parser.toml` with env overrides."""
+
+    inference_mode: InferenceMode = "mock"
+    model_alias: str = "mock"
+    model_id: str | None = None
+    model_revision: str = "main"
+    quantization: str = "none"
+    models_config_path: Path = DEFAULT_MODEL_CONFIG_PATH
+
+    input_max_chars: int = 50_000
+    context_window_tokens: int = 4_096
+    max_new_tokens: int = 1_536
+    retry_cap: int = 1
+    max_file_size_bytes: int = 10 * 1024 * 1024
+    max_pdf_pages: int = 30
+    max_decompressed_size_bytes: int = 50 * 1024 * 1024
+
+    prompt_version: str = "v2"
+    prompts_dir: Path = DEFAULT_PROMPTS_DIR
+
+    def __post_init__(self) -> None:
+        if self.inference_mode == "mock":
+            if self.model_alias != "mock":
+                raise ValueError("model_alias must be 'mock' when inference_mode is 'mock'")
+        elif self.model_alias == "mock" and not self.model_id:
+            raise ValueError(
+                "model_alias must select a real model (or model_id must be set) "
+                "when inference_mode is 'transformers'"
+            )
+        if self.max_new_tokens >= self.context_window_tokens:
+            raise ValueError("max_new_tokens must be less than context_window_tokens")
+        if self.retry_cap not in (0, 1):
+            raise ValueError("retry_cap must be 0 or 1")
+
+    @classmethod
+    def from_toml(cls, config_path: str | Path = DEFAULT_PARSER_CONFIG_PATH) -> ParserSettings:
+        path = Path(config_path)
+        raw = tomllib.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+        inf_cfg = raw.get("inference", {})
+        lim_cfg = raw.get("limits", {})
+        prm_cfg = raw.get("prompts", {})
+
+        mode_raw = os.getenv("PDF_PARSER_MODE", str(inf_cfg.get("mode", "mock")))
+        if mode_raw not in ("mock", "transformers"):
+            raise ValueError(f"Unsupported inference mode: {mode_raw!r}")
+
+        model_alias = os.getenv("PDF_PARSER_MODEL_ALIAS", str(inf_cfg.get("model_alias", "mock")))
+        model_id = os.getenv("PDF_PARSER_MODEL_ID") or inf_cfg.get("model_id")
+        quantization = os.getenv(
+            "PDF_PARSER_QUANTIZATION",
+            str(inf_cfg.get("quantization", "none")),
+        )
+        raw_models_cfg = inf_cfg.get("models_config_path")
+        models_cfg_path = (
+            (PROJECT_ROOT / raw_models_cfg).resolve()
+            if raw_models_cfg and not Path(raw_models_cfg).is_absolute()
+            else (Path(raw_models_cfg) if raw_models_cfg else DEFAULT_MODEL_CONFIG_PATH)
+        )
+
+        return cls(
+            inference_mode=mode_raw,  # type: ignore[arg-type]
+            model_alias=model_alias,
+            model_id=str(model_id) if model_id else None,
+            model_revision=str(inf_cfg.get("model_revision", "main")),
+            quantization=quantization,
+            models_config_path=models_cfg_path,
+            input_max_chars=int(lim_cfg.get("input_max_chars", 50_000)),
+            context_window_tokens=int(lim_cfg.get("context_window_tokens", 4_096)),
+            max_new_tokens=int(lim_cfg.get("max_new_tokens", 1_536)),
+            retry_cap=int(lim_cfg.get("retry_cap", 1)),
+            max_file_size_bytes=int(lim_cfg.get("max_file_size_bytes", 10 * 1024 * 1024)),
+            max_pdf_pages=int(lim_cfg.get("max_pdf_pages", 30)),
+            max_decompressed_size_bytes=int(
+                lim_cfg.get("max_decompressed_size_bytes", 50 * 1024 * 1024)
+            ),
+            prompt_version=str(prm_cfg.get("version", "v2")),
+        )
+
+
+class ParserContainer:
+    """Lazy-wired dependency container for pdf_parser."""
+
+    def __init__(self, settings: ParserSettings | None = None) -> None:
+        self.settings = settings or ParserSettings.from_toml()
+        self._model_manager: ModelManager | None = None
+        self._generator: ILLMGeneratorPort | None = None
+        self._extractor: IDocumentExtractorPort | None = None
+        self._prompt_repo: IPromptRepositoryPort | None = None
+        self._parsing_service: ICVParsingService | None = None
+
+    @property
+    def document_extractor(self) -> IDocumentExtractorPort:
+        if self._extractor is None:
+            self._extractor = PyPdfDocxExtractor(
+                max_file_size_bytes=self.settings.max_file_size_bytes,
+                max_pdf_pages=self.settings.max_pdf_pages,
+                max_decompressed_size_bytes=self.settings.max_decompressed_size_bytes,
+                max_text_chars=self.settings.input_max_chars,
+            )
+        return self._extractor
+
+    @property
+    def prompt_repository(self) -> IPromptRepositoryPort:
+        if self._prompt_repo is None:
+            self._prompt_repo = FilePromptRepository(self.settings.prompts_dir)
+        return self._prompt_repo
+
+    @property
+    def generator(self) -> ILLMGeneratorPort:
+        if self._generator is None:
+            if self.settings.inference_mode == "mock":
+                self._generator = MockLLMAdapter()
+            else:
+                if self._model_manager is None:
+                    self._model_manager = ModelManager(
+                        model_alias=self.settings.model_alias,
+                        quantization=self.settings.quantization,
+                        model_revision=self.settings.model_revision,
+                        model_id=self.settings.model_id,
+                        models_config_path=self.settings.models_config_path,
+                    )
+                    self._model_manager.load()
+                self._generator = TransformersLLMAdapter(
+                    self._model_manager,
+                    context_window_tokens=self.settings.context_window_tokens,
+                    max_new_tokens=self.settings.max_new_tokens,
+                )
+        return self._generator
+
+    @property
+    def parsing_service(self) -> ICVParsingService:
+        if self._parsing_service is None:
+            self._parsing_service = CVParsingService(
+                generator=self.generator,
+                document_extractor=self.document_extractor,
+                prompt_repository=self.prompt_repository,
+                prompt_version=self.settings.prompt_version,
+                retry_cap=self.settings.retry_cap,
+                max_input_chars=self.settings.input_max_chars,
+            )
+        return self._parsing_service
+
+    def close(self) -> None:
+        if self._model_manager is not None:
+            self._model_manager.close()
+            self._model_manager = None
+        self._generator = None
+        self._parsing_service = None

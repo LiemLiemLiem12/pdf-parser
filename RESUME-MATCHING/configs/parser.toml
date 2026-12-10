@@ -1,0 +1,21 @@
+# Cấu hình trung tâm cho PDF/DOCX CV Parser
+
+[inference]
+# "mock" (CPU/test mặc định) hoặc "transformers" (GPU với Qwen2.5)
+mode = "transformers"
+model_alias = "qwen7b"          # "mock" | "qwen7b" | "qwen14b" | "qwen72b"
+model_revision = "main"
+quantization = "none"         # "none" | "nf4-4bit"
+models_config_path = "configs/models.yaml"
+
+[limits]
+input_max_chars = 50000
+context_window_tokens = 4096
+max_new_tokens = 1536
+retry_cap = 1
+max_file_size_bytes = 10485760         # 10 MB
+max_pdf_pages = 30
+max_decompressed_size_bytes = 52428800 # 50 MB
+
+[prompts]
+version = "v2"
