@@ -1,5 +1,8 @@
-"""Bounded PDF and DOCX text extraction adapter implementing IDocumentExtractorPort."""
+"""Bounded PDF and DOCX text extraction adapter using PyMuPDF and python-docx."""
 
+from __future__ import annotations
+
+import re
 from collections.abc import Iterator
 from io import BytesIO
 from pathlib import Path
@@ -23,10 +26,37 @@ _PDF_CONTENT_TYPES = {"application/pdf"}
 _DOCX_CONTENT_TYPES = {
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 }
+_MULTI_SPACE_RE = re.compile(r" {2,}")
 
 
-class PyPdfDocxExtractor(IDocumentExtractorPort):
-    """Bounded PDF/DOCX extractor using pypdf and python-docx."""
+def _clean_spaced_line(line: str) -> str:
+    """Collapse artificial per-character spacing introduced by PDF kerning."""
+
+    stripped = line.strip()
+    if not stripped:
+        return ""
+
+    tokens = [token for token in stripped.split(" ") if token]
+    if len(tokens) < 4:
+        return stripped
+
+    single_char_count = sum(1 for token in tokens if len(token) == 1)
+    if single_char_count / len(tokens) <= 0.55:
+        return stripped
+
+    groups = _MULTI_SPACE_RE.split(stripped)
+    collapsed_groups = [group.replace(" ", "") for group in groups if group.strip()]
+    return " ".join(collapsed_groups)
+
+
+def _clean_spaced_text(text: str) -> str:
+    """Normalize kerning-spaced lines across a text block."""
+
+    return "\n".join(_clean_spaced_line(line) for line in text.splitlines() if line.strip())
+
+
+class PyMuPdfDocxExtractor(IDocumentExtractorPort):
+    """Bounded PDF/DOCX extractor using PyMuPDF (`fitz`) and `python-docx`."""
 
     def __init__(
         self,
@@ -112,24 +142,36 @@ class PyPdfDocxExtractor(IDocumentExtractorPort):
 
     def _extract_pdf(self, file_bytes: bytes) -> DocumentText:
         try:
-            from pypdf import PdfReader
-            from pypdf.errors import PdfReadError
+            import pymupdf
         except ModuleNotFoundError as exc:
             raise DocumentExtractorUnavailableError() from exc
 
         try:
-            reader = PdfReader(BytesIO(file_bytes), strict=False)
-            if reader.is_encrypted:
-                raise InvalidDocumentError("Encrypted PDF documents are not supported")
-            page_count = len(reader.pages)
-            if page_count > self._max_pdf_pages:
-                raise DocumentLimitError(
-                    f"PDF exceeds the configured limit of {self._max_pdf_pages} pages"
+            with pymupdf.open(stream=file_bytes, filetype="pdf") as doc:
+                if doc.needs_pass or getattr(doc, "is_encrypted", False):
+                    raise InvalidDocumentError("Encrypted PDF documents are not supported")
+                page_count = doc.page_count
+                if page_count > self._max_pdf_pages:
+                    raise DocumentLimitError(
+                        f"PDF exceeds the configured limit of {self._max_pdf_pages} pages"
+                    )
+                flags = (
+                    (pymupdf.TEXTFLAGS_TEXT & ~pymupdf.TEXT_PRESERVE_LIGATURES)
+                    | pymupdf.TEXT_MEDIABOX_CLIP
+                    | pymupdf.TEXT_DEHYPHENATE
                 )
-            pages = [(page.extract_text() or "").strip() for page in reader.pages]
+                pages: list[str] = []
+                for page in doc:
+                    blocks = page.get_text("blocks", sort=True, flags=flags)
+                    text_blocks = [
+                        _clean_spaced_text(str(block[4]))
+                        for block in blocks
+                        if len(block) >= 7 and block[6] == 0 and str(block[4]).strip()
+                    ]
+                    pages.append("\n".join(item for item in text_blocks if item))
         except (InvalidDocumentError, DocumentLimitError):
             raise
-        except (PdfReadError, ValueError, TypeError, OSError) as exc:
+        except (pymupdf.FileDataError, RuntimeError, ValueError, TypeError, OSError) as exc:
             raise InvalidDocumentError("The PDF document is invalid or corrupt") from exc
 
         warnings: list[str] = []

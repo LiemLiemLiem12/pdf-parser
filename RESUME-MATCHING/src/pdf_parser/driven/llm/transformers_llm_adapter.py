@@ -101,7 +101,11 @@ class TransformersLLMAdapter(ILLMGeneratorPort):
                 input_tokens=input_tokens,
                 output_tokens=0,
                 error_code="CONTEXT_LIMIT_EXCEEDED",
-                error_message="Resume prompt exceeds the model context limit",
+                error_message=(
+                    "Resume prompt exceeds the model context limit "
+                    f"(input_tokens={input_tokens}, max_new_tokens={self._max_new_tokens}, "
+                    f"context_window_tokens={self._context_window_tokens})"
+                ),
             )
 
         device = _model_input_device(self._model)

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from pdf_parser.driven.extractors.pypdf_docx_extractor import PyPdfDocxExtractor
+from pdf_parser.driven.extractors.pymupdf_docx_extractor import PyMuPdfDocxExtractor
 from pdf_parser.driven.llm.mock_llm_adapter import MockLLMAdapter
 from pdf_parser.driven.llm.model_config import DEFAULT_MODEL_CONFIG_PATH, PROJECT_ROOT
 from pdf_parser.driven.llm.model_manager import ModelManager
@@ -38,8 +38,8 @@ class ParserSettings:
     models_config_path: Path = DEFAULT_MODEL_CONFIG_PATH
 
     input_max_chars: int = 50_000
-    context_window_tokens: int = 4_096
-    max_new_tokens: int = 1_536
+    context_window_tokens: int = 16_384
+    max_new_tokens: int = 2_048
     retry_cap: int = 1
     max_file_size_bytes: int = 10 * 1024 * 1024
     max_pdf_pages: int = 30
@@ -96,8 +96,8 @@ class ParserSettings:
             quantization=quantization,
             models_config_path=models_cfg_path,
             input_max_chars=int(lim_cfg.get("input_max_chars", 50_000)),
-            context_window_tokens=int(lim_cfg.get("context_window_tokens", 4_096)),
-            max_new_tokens=int(lim_cfg.get("max_new_tokens", 1_536)),
+            context_window_tokens=int(lim_cfg.get("context_window_tokens", 16_384)),
+            max_new_tokens=int(lim_cfg.get("max_new_tokens", 2_048)),
             retry_cap=int(lim_cfg.get("retry_cap", 1)),
             max_file_size_bytes=int(lim_cfg.get("max_file_size_bytes", 10 * 1024 * 1024)),
             max_pdf_pages=int(lim_cfg.get("max_pdf_pages", 30)),
@@ -122,7 +122,7 @@ class ParserContainer:
     @property
     def document_extractor(self) -> IDocumentExtractorPort:
         if self._extractor is None:
-            self._extractor = PyPdfDocxExtractor(
+            self._extractor = PyMuPdfDocxExtractor(
                 max_file_size_bytes=self.settings.max_file_size_bytes,
                 max_pdf_pages=self.settings.max_pdf_pages,
                 max_decompressed_size_bytes=self.settings.max_decompressed_size_bytes,

@@ -206,7 +206,10 @@ class CVParsingService(ICVParsingService):
 
             if generation.completion_status is CompletionStatus.FAILED:
                 if generation.error_code == "CONTEXT_LIMIT_EXCEEDED":
-                    raise ContextLimitExceededError()
+                    raise ContextLimitExceededError(
+                        generation.error_message
+                        or "Resume prompt exceeds the model context limit"
+                    )
                 raise GenerationFailedError(
                     generation.error_message or "Model generation failed",
                     code=generation.error_code or "GENERATION_FAILED",

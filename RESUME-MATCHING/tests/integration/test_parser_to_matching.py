@@ -59,8 +59,8 @@ def test_parsed_cv_feeds_directly_into_matching_engine() -> None:
 
 
 def test_cli_parse_outputs_valid_matching_json(tmp_path: Path, monkeypatch) -> None:
-    # Create a tiny valid PDF header? No, pypdf needs a real PDF if using PyPdfDocxExtractor.
-    # Test CLI error handling cleanly on missing file and verify JSON format via container.
+    monkeypatch.setenv("PDF_PARSER_MODE", "mock")
+    monkeypatch.setenv("PDF_PARSER_MODEL_ALIAS", "mock")
     missing = tmp_path / "missing.pdf"
     exit_code = parser_cli_main(["parse", "--input", str(missing)])
     assert exit_code == 1
