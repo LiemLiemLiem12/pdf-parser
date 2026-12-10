@@ -43,3 +43,14 @@ class ILLMGeneratorPort(ABC):
     @abstractmethod
     def generate(self, messages: Sequence[ChatMessage]) -> GenerationResult:
         """Generate one response for the supplied ordered chat messages."""
+
+    def generate_batch(
+        self,
+        batch_messages: Sequence[Sequence[ChatMessage]],
+        *,
+        max_concurrency: int = 1,
+    ) -> list[GenerationResult]:
+        """Generate responses for multiple message sequences with concurrency up to max_concurrency."""
+        if max_concurrency < 1:
+            raise ValueError("max_concurrency must be >= 1")
+        return [self.generate(messages) for messages in batch_messages]

@@ -74,3 +74,92 @@ def test_cli_parse_outputs_valid_matching_json(tmp_path: Path, monkeypatch) -> N
     )
     loaded = CVProfile.from_dict(json.loads(out_file.read_text(encoding="utf-8")))
     assert loaded.cv_id == "CV_CLI_01"
+
+
+def _write_minimal_pdf(path: Path, text: str) -> None:
+    import pymupdf
+
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), text)
+    doc.save(str(path))
+    doc.close()
+
+
+def test_cli_parse_batch_parallel_with_skip_errors(tmp_path: Path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv("PDF_PARSER_MODE", "mock")
+    monkeypatch.setenv("PDF_PARSER_MODEL_ALIAS", "mock")
+
+    in_dir = tmp_path / "cvs"
+    in_dir.mkdir()
+    _write_minimal_pdf(in_dir / "cv_01.pdf", "Alice - Python Backend Engineer - 3 years")
+    _write_minimal_pdf(in_dir / "cv_02.pdf", "Bob - Data Engineer - 4 years")
+    (in_dir / "cv_03_corrupt.pdf").write_bytes(b"not a valid pdf")
+
+    out_jsonl = tmp_path / "parsed.jsonl"
+
+    # Without --skip-errors, fail-fast returns exit code 1
+    code_fail = parser_cli_main(
+        ["parse-batch", "--input", str(in_dir), "--output", str(out_jsonl), "-k", "3"]
+    )
+    assert code_fail == 1
+    assert not out_jsonl.exists()
+
+    # With --skip-errors, valid files are written to JSONL and corrupt file is skipped
+    code_ok = parser_cli_main(
+        [
+            "parse-batch",
+            "--input",
+            str(in_dir),
+            "--output",
+            str(out_jsonl),
+            "-k",
+            "3",
+            "--skip-errors",
+        ]
+    )
+    captured = capsys.readouterr()
+    assert code_ok == 0
+    assert "[SKIP] cv_03_corrupt.pdf" in captured.err
+    lines = [line for line in out_jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(lines) == 2
+    parsed_profiles = [CVProfile.from_dict(json.loads(line)) for line in lines]
+    assert len(parsed_profiles) == 2
+
+
+def test_cli_parse_and_index_with_k(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("PDF_PARSER_MODE", "mock")
+    monkeypatch.setenv("PDF_PARSER_MODEL_ALIAS", "mock")
+
+    in_dir = tmp_path / "cvs"
+    in_dir.mkdir()
+    _write_minimal_pdf(in_dir / "cv_01.pdf", "Alice - Python Backend Engineer")
+    _write_minimal_pdf(in_dir / "cv_02.pdf", "Bob - ML Engineer")
+    out_jsonl = tmp_path / "indexed_cvs.jsonl"
+
+    index_path = tmp_path / "test_faiss.index"
+    taxonomy_path = Path(__file__).resolve().parents[2] / "data" / "skill_taxonomy.json"
+    matching_cfg = tmp_path / "matching.toml"
+    matching_cfg.write_text(
+        f'[ml]\nencoder_backend = "hashing"\nvector_dimension = 64\n\n'
+        f'[storage]\nfaiss_index_path = "{index_path.as_posix()}"\n'
+        f'taxonomy_path = "{taxonomy_path.as_posix()}"\n',
+        encoding="utf-8",
+    )
+
+    exit_code = parser_cli_main(
+        [
+            "parse-and-index",
+            "--input",
+            str(in_dir),
+            "--matching-config",
+            str(matching_cfg),
+            "--output",
+            str(out_jsonl),
+            "--k",
+            "2",
+        ]
+    )
+    assert exit_code == 0
+    lines = [line for line in out_jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(lines) == 2

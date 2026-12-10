@@ -44,6 +44,7 @@ class ParserSettings:
     max_file_size_bytes: int = 10 * 1024 * 1024
     max_pdf_pages: int = 30
     max_decompressed_size_bytes: int = 50 * 1024 * 1024
+    batch_concurrency: int = 1
 
     prompt_version: str = "v2"
     prompts_dir: Path = DEFAULT_PROMPTS_DIR
@@ -61,6 +62,8 @@ class ParserSettings:
             raise ValueError("max_new_tokens must be less than context_window_tokens")
         if self.retry_cap not in (0, 1):
             raise ValueError("retry_cap must be 0 or 1")
+        if self.batch_concurrency < 1:
+            raise ValueError("batch_concurrency must be >= 1")
 
     @classmethod
     def from_toml(cls, config_path: str | Path = DEFAULT_PARSER_CONFIG_PATH) -> ParserSettings:
@@ -88,6 +91,13 @@ class ParserSettings:
             else (Path(raw_models_cfg) if raw_models_cfg else DEFAULT_MODEL_CONFIG_PATH)
         )
 
+        raw_batch_concurrency = os.getenv("PDF_PARSER_BATCH_CONCURRENCY")
+        batch_concurrency = (
+            int(raw_batch_concurrency)
+            if raw_batch_concurrency is not None
+            else int(lim_cfg.get("batch_concurrency", 1))
+        )
+
         return cls(
             inference_mode=mode_raw,  # type: ignore[arg-type]
             model_alias=model_alias,
@@ -104,6 +114,7 @@ class ParserSettings:
             max_decompressed_size_bytes=int(
                 lim_cfg.get("max_decompressed_size_bytes", 50 * 1024 * 1024)
             ),
+            batch_concurrency=batch_concurrency,
             prompt_version=str(prm_cfg.get("version", "v2")),
         )
 
@@ -168,6 +179,7 @@ class ParserContainer:
                 prompt_version=self.settings.prompt_version,
                 retry_cap=self.settings.retry_cap,
                 max_input_chars=self.settings.input_max_chars,
+                default_batch_concurrency=self.settings.batch_concurrency,
             )
         return self._parsing_service
 

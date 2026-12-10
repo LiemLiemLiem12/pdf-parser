@@ -1,7 +1,9 @@
 """Deterministic mock LLM adapter implementing ILLMGeneratorPort."""
 
 import json
+import threading
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from enum import StrEnum
 
 from pdf_parser.ports.outbound.llm_generator_port import (
@@ -68,10 +70,12 @@ class MockLLMAdapter(ILLMGeneratorPort):
         self.scenario = scenario
         self.call_count = 0
         self.last_messages: tuple[ChatMessage, ...] = ()
+        self._lock = threading.Lock()
 
     def generate(self, messages: Sequence[ChatMessage]) -> GenerationResult:
-        self.call_count += 1
-        self.last_messages = tuple(messages)
+        with self._lock:
+            self.call_count += 1
+            self.last_messages = tuple(messages)
 
         if self.scenario is MockScenario.VALID:
             return GenerationResult(
@@ -101,3 +105,20 @@ class MockLLMAdapter(ILLMGeneratorPort):
             error_code="MOCK_GENERATION_FAILURE",
             error_message="Deterministic mock generation failure",
         )
+
+    def generate_batch(
+        self,
+        batch_messages: Sequence[Sequence[ChatMessage]],
+        *,
+        max_concurrency: int = 1,
+    ) -> list[GenerationResult]:
+        if max_concurrency < 1:
+            raise ValueError("max_concurrency must be >= 1")
+        if not batch_messages:
+            return []
+        if max_concurrency == 1 or len(batch_messages) == 1:
+            return [self.generate(messages) for messages in batch_messages]
+
+        workers = min(max_concurrency, len(batch_messages))
+        with ThreadPoolExecutor(max_workers=workers) as executor:
+            return list(executor.map(self.generate, batch_messages))

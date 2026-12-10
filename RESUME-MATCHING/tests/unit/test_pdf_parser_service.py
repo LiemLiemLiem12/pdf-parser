@@ -1,11 +1,15 @@
 """Unit tests for CVParsingService and driven adapters (CPU-only)."""
 
 import json
+from collections.abc import Sequence
+from pathlib import Path
 
 import pytest
 
+from pdf_parser.domain.entities.parse_result import BatchFileError
 from pdf_parser.domain.exceptions import (
     GenerationFailedError,
+    InvalidDocumentError,
     InvalidInputError,
     ResumeSchemaValidationError,
 )
@@ -16,7 +20,12 @@ from pdf_parser.driven.llm.mock_llm_adapter import (
 )
 from pdf_parser.driven.storage.file_prompt_repository import FilePromptRepository
 from pdf_parser.ports.inbound.parsing_service import CVParsingService
-from pdf_parser.ports.outbound.llm_generator_port import CompletionStatus, GenerationResult
+from pdf_parser.ports.outbound.llm_generator_port import (
+    ChatMessage,
+    CompletionStatus,
+    GenerationResult,
+    ILLMGeneratorPort,
+)
 from tests.fakes.fake_parser_adapters import FakeDocumentExtractor, SequenceLLMGenerator
 
 
@@ -96,3 +105,137 @@ def test_parsing_service_rejects_empty_text_and_handles_truncation() -> None:
     with pytest.raises(GenerationFailedError) as exc_info:
         service.parse_text("Valid resume text")
     assert exc_info.value.code == "GENERATION_TRUNCATED"
+
+
+class _BatchAwareStubGenerator(ILLMGeneratorPort):
+    """Records generate_batch calls and supports scripted attempt-1 / retry responses."""
+
+    def __init__(self, fail_once_markers: set[str] | None = None) -> None:
+        self._fail_once_markers = set(fail_once_markers or ())
+        self.batch_calls: list[tuple[int, int]] = []
+
+    def generate(self, messages: Sequence[ChatMessage]) -> GenerationResult:
+        return self.generate_batch([messages], max_concurrency=1)[0]
+
+    def generate_batch(
+        self,
+        batch_messages: Sequence[Sequence[ChatMessage]],
+        *,
+        max_concurrency: int = 1,
+    ) -> list[GenerationResult]:
+        self.batch_calls.append((len(batch_messages), max_concurrency))
+        outputs: list[GenerationResult] = []
+        for messages in batch_messages:
+            if len(messages) == 2:
+                user_text = messages[1].content
+                matched = next((m for m in self._fail_once_markers if m in user_text), None)
+                if matched is not None:
+                    self._fail_once_markers.remove(matched)
+                    outputs.append(
+                        GenerationResult(
+                            raw_text='{"personal_info":',
+                            completion_status=CompletionStatus.COMPLETED,
+                        )
+                    )
+                    continue
+            outputs.append(
+                GenerationResult(
+                    raw_text=json.dumps(_VALID_PROFILE_V2),
+                    completion_status=CompletionStatus.COMPLETED,
+                )
+            )
+        return outputs
+
+
+class _FilenameEchoExtractor(FakeDocumentExtractor):
+    def extract(
+        self,
+        file_bytes: bytes,
+        *,
+        filename: str | None = None,
+        content_type: str | None = None,
+    ):
+        result = super().extract(file_bytes, filename=filename, content_type=content_type)
+        return type(result)(
+            text=f"{result.text} [{filename}]",
+            format=result.format,
+            page_count=result.page_count,
+            warnings=result.warnings,
+        )
+
+
+def test_parse_batch_parallel_preserves_order_and_batches_retries(tmp_path: Path) -> None:
+    files = [tmp_path / f"cv_{idx}.pdf" for idx in range(5)]
+    for path in files:
+        path.write_bytes(b"%PDF-1.4 dummy")
+
+    stub_gen = _BatchAwareStubGenerator(fail_once_markers={"cv_1.pdf", "cv_3.pdf"})
+    service = CVParsingService(
+        generator=stub_gen,
+        document_extractor=_FilenameEchoExtractor(),
+        prompt_repository=FilePromptRepository(),
+        retry_cap=1,
+    )
+
+    seq_results = service.parse_batch(files, k=1)
+    # Reset stub with same fail markers for parallel run
+    stub_gen_par = _BatchAwareStubGenerator(fail_once_markers={"cv_1.pdf", "cv_3.pdf"})
+    service_par = CVParsingService(
+        generator=stub_gen_par,
+        document_extractor=_FilenameEchoExtractor(),
+        prompt_repository=FilePromptRepository(),
+        retry_cap=1,
+    )
+    par_results = service_par.parse_batch(files, k=3)
+
+    assert [r.matching_profile.cv_id for r in par_results] == [
+        r.matching_profile.cv_id for r in seq_results
+    ]
+    assert [r.metadata.attempt_count for r in par_results] == [1, 2, 1, 2, 1]
+    assert [r.metadata.first_attempt_status for r in par_results] == [
+        "valid",
+        "invalid_json",
+        "valid",
+        "invalid_json",
+        "valid",
+    ]
+    assert stub_gen_par.batch_calls == [(5, 3), (2, 3)]
+
+
+def test_parse_batch_error_policies_raise_and_skip(tmp_path: Path) -> None:
+    ok_1 = tmp_path / "cv_ok_1.pdf"
+    bad_missing = tmp_path / "cv_missing.pdf"
+    ok_2 = tmp_path / "cv_ok_2.pdf"
+    ok_1.write_bytes(b"%PDF-1.4 ok1")
+    ok_2.write_bytes(b"%PDF-1.4 ok2")
+
+    service = CVParsingService(
+        generator=MockLLMAdapter(MockScenario.VALID),
+        document_extractor=FakeDocumentExtractor(),
+        prompt_repository=FilePromptRepository(),
+    )
+
+    with pytest.raises(InvalidDocumentError, match="Resume file not found"):
+        service.parse_batch([ok_1, bad_missing, ok_2], k=3, on_error="raise")
+
+    errors: list[BatchFileError] = []
+    results = service.parse_batch(
+        [ok_1, bad_missing, ok_2],
+        k=3,
+        on_error="skip",
+        error_sink=errors,
+    )
+    assert len(results) == 2
+    assert len(errors) == 1
+    assert errors[0].file_path == bad_missing
+    assert errors[0].error_code == "INVALID_DOCUMENT"
+
+
+def test_parse_batch_rejects_non_positive_k(tmp_path: Path) -> None:
+    service = CVParsingService(
+        generator=MockLLMAdapter(MockScenario.VALID),
+        document_extractor=FakeDocumentExtractor(),
+        prompt_repository=FilePromptRepository(),
+    )
+    with pytest.raises(ValueError, match="k must be >= 1"):
+        service.parse_batch([], k=0)

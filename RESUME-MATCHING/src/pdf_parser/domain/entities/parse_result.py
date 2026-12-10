@@ -1,6 +1,7 @@
 """Parsing result contracts combining ResumeProfile, CVProfilePayload, and metadata."""
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal
 
 from pdf_parser.domain.entities.matching_bridge import CVProfilePayload
@@ -47,3 +48,12 @@ class ParseResult:
             "matching_profile": self.matching_profile.to_dict(),
             "metadata": self.metadata.model_dump(mode="json"),
         }
+
+
+@dataclass(frozen=True, slots=True)
+class BatchFileError:
+    """Structured error record for a failed file during batch parsing."""
+
+    file_path: Path
+    error_code: str
+    message: str

@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from pdf_parser.container import DEFAULT_PARSER_CONFIG_PATH, ParserContainer, ParserSettings
+from pdf_parser.domain.entities.parse_result import BatchFileError, ParseResult
 from pdf_parser.domain.exceptions import ParserError
 from pdf_parser.driving.cli.presenters import (
     OutputFormat,
@@ -30,6 +31,43 @@ def _collect_resume_files(input_path: Path) -> list[Path]:
         )
         return files
     raise FileNotFoundError(f"Input path does not exist: {input_path}")
+
+
+def _add_batch_options(subparser: argparse.ArgumentParser) -> None:
+    subparser.add_argument(
+        "-k",
+        "--k",
+        "--workers",
+        dest="k",
+        type=int,
+        default=None,
+        help="Number of CVs to parse in parallel (overrides parser.toml batch_concurrency).",
+    )
+    subparser.add_argument(
+        "--skip-errors",
+        action="store_true",
+        help="Skip failed CV files, log warnings to stderr, and continue processing valid files.",
+    )
+
+
+def _run_batch_parse(
+    container: ParserContainer,
+    files: Sequence[Path],
+    args: argparse.Namespace,
+) -> tuple[list[ParseResult], list[BatchFileError]]:
+    errors: list[BatchFileError] = []
+    results = container.parsing_service.parse_batch(
+        files,
+        k=args.k,
+        on_error="skip" if args.skip_errors else "raise",
+        error_sink=errors,
+    )
+    for err in errors:
+        print(
+            f"[SKIP] {err.file_path.name} ({err.error_code}): {err.message}",
+            file=sys.stderr,
+        )
+    return results, errors
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -72,6 +110,7 @@ def _build_parser() -> argparse.ArgumentParser:
         default="matching",
         help="Output format per JSONL line.",
     )
+    _add_batch_options(p_batch)
 
     # 3. parse-and-index
     p_index = subparsers.add_parser(
@@ -96,6 +135,7 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional path to also save parsed CVProfile JSON/JSONL.",
     )
+    _add_batch_options(p_index)
 
     return parser
 
@@ -120,19 +160,25 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         if args.command == "parse-batch":
             files = _collect_resume_files(args.input)
-            results = container.parsing_service.parse_batch(files)
+            results, errors = _run_batch_parse(container, files, args)
+            if files and not results:
+                print("Error: All resume files failed to parse.", file=sys.stderr)
+                return 1
             write_jsonl_batch(results, args.output, output_format=args.format)
             for res in results:
                 print(format_console_summary(res))
-            print(f"Parsed {len(results)} file(s) -> {args.output}")
+            print(f"Parsed {len(results)} file(s) ({len(errors)} skipped) -> {args.output}")
             return 0
 
         if args.command == "parse-and-index":
-            from matching_engine.container import AppContainer, EngineSettings
+            from matching_engine.container import build_container
             from matching_engine.domain.entities.candidate import CVProfile
 
             files = _collect_resume_files(args.input)
-            results = container.parsing_service.parse_batch(files)
+            results, _ = _run_batch_parse(container, files, args)
+            if files and not results:
+                print("Error: All resume files failed to parse.", file=sys.stderr)
+                return 1
 
             if args.output is not None:
                 if len(results) == 1 and args.input.is_file():
@@ -140,12 +186,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 else:
                     write_jsonl_batch(results, args.output, output_format="matching")
 
-            matching_settings = (
-                EngineSettings.from_toml(args.matching_config)
+            matching_container = (
+                build_container(config_path=args.matching_config)
                 if args.matching_config is not None
-                else EngineSettings.from_toml()
+                else build_container()
             )
-            matching_container = AppContainer(settings=matching_settings)
             cv_profiles = [
                 CVProfile.from_dict(res.matching_profile.to_dict())
                 for res in results

@@ -16,6 +16,7 @@ retry_cap = 1
 max_file_size_bytes = 10485760         # 10 MB
 max_pdf_pages = 30
 max_decompressed_size_bytes = 52428800 # 50 MB
+batch_concurrency = 1
 
 [prompts]
 version = "v2"
