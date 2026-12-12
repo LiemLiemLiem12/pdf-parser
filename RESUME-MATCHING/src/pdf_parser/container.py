@@ -13,6 +13,7 @@ from pdf_parser.driven.llm.mock_llm_adapter import MockLLMAdapter
 from pdf_parser.driven.llm.model_config import DEFAULT_MODEL_CONFIG_PATH, PROJECT_ROOT
 from pdf_parser.driven.llm.model_manager import ModelManager
 from pdf_parser.driven.llm.transformers_llm_adapter import TransformersLLMAdapter
+from pdf_parser.driven.logging.stdlib_logger_adapter import LogFormat, StdlibLoggerAdapter
 from pdf_parser.driven.storage.file_prompt_repository import (
     DEFAULT_PROMPTS_DIR,
     FilePromptRepository,
@@ -25,6 +26,7 @@ from pdf_parser.driven.storage.json_taxonomy_repository import (
 from pdf_parser.ports.inbound.parsing_service import CVParsingService, ICVParsingService
 from pdf_parser.ports.outbound.document_extractor_port import IDocumentExtractorPort
 from pdf_parser.ports.outbound.llm_generator_port import ILLMGeneratorPort
+from pdf_parser.ports.outbound.logger_port import ILoggerPort
 from pdf_parser.ports.outbound.prompt_repository_port import IPromptRepositoryPort
 from pdf_parser.ports.outbound.taxonomy_repository_port import ITaxonomyRepositoryPort
 
@@ -56,6 +58,8 @@ class ParserSettings:
     prompts_dir: Path = DEFAULT_PROMPTS_DIR
     skill_taxonomy_path: Path = DEFAULT_SKILL_TAXONOMY_PATH
     university_taxonomy_path: Path = DEFAULT_UNIVERSITY_TAXONOMY_PATH
+    log_level: str = "INFO"
+    log_format: LogFormat = "text"
 
     def __post_init__(self) -> None:
         if self.inference_mode == "mock":
@@ -72,6 +76,10 @@ class ParserSettings:
             raise ValueError("retry_cap must be 0 or 1")
         if self.batch_concurrency < 1:
             raise ValueError("batch_concurrency must be >= 1")
+        if self.log_level.upper() not in ("DEBUG", "INFO", "WARNING", "ERROR"):
+            raise ValueError(f"Unsupported log_level: {self.log_level!r}")
+        if self.log_format not in ("text", "json"):
+            raise ValueError(f"Unsupported log_format: {self.log_format!r}")
 
     @classmethod
     def from_toml(cls, config_path: str | Path = DEFAULT_PARSER_CONFIG_PATH) -> ParserSettings:
@@ -82,6 +90,7 @@ class ParserSettings:
         lim_cfg = raw.get("limits", {})
         prm_cfg = raw.get("prompts", {})
         tax_cfg = raw.get("taxonomy", {})
+        log_cfg = raw.get("logging", {})
 
         mode_raw = os.getenv("PDF_PARSER_MODE", str(inf_cfg.get("mode", "mock")))
         if mode_raw not in ("mock", "transformers"):
@@ -140,20 +149,40 @@ class ParserSettings:
             prompt_version=str(prm_cfg.get("version", "v3")),
             skill_taxonomy_path=skill_taxonomy_path,
             university_taxonomy_path=university_taxonomy_path,
+            log_level=os.getenv("PDF_PARSER_LOG_LEVEL", str(log_cfg.get("level", "INFO"))).upper(),
+            log_format=os.getenv(  # type: ignore[arg-type]
+                "PDF_PARSER_LOG_FORMAT",
+                str(log_cfg.get("format", "text")),
+            ),
         )
 
 
 class ParserContainer:
     """Lazy-wired dependency container for pdf_parser."""
 
-    def __init__(self, settings: ParserSettings | None = None) -> None:
+    def __init__(
+        self,
+        settings: ParserSettings | None = None,
+        *,
+        logger: ILoggerPort | None = None,
+    ) -> None:
         self.settings = settings or ParserSettings.from_toml()
+        self._logger: ILoggerPort | None = logger
         self._model_manager: ModelManager | None = None
         self._generator: ILLMGeneratorPort | None = None
         self._extractor: IDocumentExtractorPort | None = None
         self._prompt_repo: IPromptRepositoryPort | None = None
         self._taxonomy_repo: ITaxonomyRepositoryPort | None = None
         self._parsing_service: ICVParsingService | None = None
+
+    @property
+    def logger(self) -> ILoggerPort:
+        if self._logger is None:
+            self._logger = StdlibLoggerAdapter(
+                level=self.settings.log_level,
+                fmt=self.settings.log_format,
+            )
+        return self._logger
 
     @property
     def document_extractor(self) -> IDocumentExtractorPort:
@@ -163,6 +192,7 @@ class ParserContainer:
                 max_pdf_pages=self.settings.max_pdf_pages,
                 max_decompressed_size_bytes=self.settings.max_decompressed_size_bytes,
                 max_text_chars=self.settings.input_max_chars,
+                logger=self.logger.with_context(component="extractor"),
             )
         return self._extractor
 
@@ -200,6 +230,7 @@ class ParserContainer:
                     self._model_manager,
                     context_window_tokens=self.settings.context_window_tokens,
                     max_new_tokens=self.settings.max_new_tokens,
+                    logger=self.logger.with_context(component="llm_adapter"),
                 )
         return self._generator
 
@@ -215,6 +246,7 @@ class ParserContainer:
                 retry_cap=self.settings.retry_cap,
                 max_input_chars=self.settings.input_max_chars,
                 default_batch_concurrency=self.settings.batch_concurrency,
+                logger=self.logger.with_context(component="parsing_service"),
             )
         return self._parsing_service
 

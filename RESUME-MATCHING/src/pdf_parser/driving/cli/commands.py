@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from pdf_parser.container import DEFAULT_PARSER_CONFIG_PATH, ParserContainer, ParserSettings
@@ -81,6 +82,18 @@ def _build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_PARSER_CONFIG_PATH,
         help="Path to parser.toml configuration file.",
     )
+    parser.add_argument(
+        "--log-level",
+        choices=("DEBUG", "INFO", "WARNING", "ERROR"),
+        default=None,
+        help="Override logging level (default from parser.toml or INFO).",
+    )
+    parser.add_argument(
+        "--log-format",
+        choices=("text", "json"),
+        default=None,
+        help="Override log output format ('text' or 'json').",
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     # 1. parse
@@ -145,7 +158,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     settings = ParserSettings.from_toml(args.config)
+    if args.log_level is not None:
+        settings = replace(settings, log_level=args.log_level)
+    if args.log_format is not None:
+        settings = replace(settings, log_format=args.log_format)
+
     container = ParserContainer(settings=settings)
+    cli_log = container.logger.with_context(component="cli", command=args.command)
+    cli_log.info(
+        "cli_command_started",
+        inference_mode=settings.inference_mode,
+        model_alias=settings.model_alias,
+        prompt_version=settings.prompt_version,
+    )
     try:
         if args.command == "parse":
             result = container.parsing_service.parse_file(args.input, cv_id=args.cv_id)

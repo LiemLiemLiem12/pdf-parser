@@ -24,3 +24,7 @@ version = "v3"
 [taxonomy]
 skill_taxonomy_path = "data/skill_taxonomy.json"
 university_taxonomy_path = "data/university_taxonomy.json"
+
+[logging]
+level = "INFO"
+format = "text"                  # "text" | "json"

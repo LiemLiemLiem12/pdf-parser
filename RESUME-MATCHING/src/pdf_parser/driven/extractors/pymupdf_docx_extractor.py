@@ -19,7 +19,9 @@ from pdf_parser.domain.exceptions import (
     UnsupportedDocumentTypeError,
 )
 from pdf_parser.domain.processing.text_processor import TextProcessor
+from pdf_parser.driven.logging.null_logger_adapter import NullLoggerAdapter
 from pdf_parser.ports.outbound.document_extractor_port import IDocumentExtractorPort
+from pdf_parser.ports.outbound.logger_port import ILoggerPort
 
 _DOCX_REQUIRED_MEMBERS = {"[Content_Types].xml", "word/document.xml"}
 _PDF_CONTENT_TYPES = {"application/pdf"}
@@ -66,12 +68,14 @@ class PyMuPdfDocxExtractor(IDocumentExtractorPort):
         max_decompressed_size_bytes: int = 50 * 1024 * 1024,
         max_text_chars: int = 50_000,
         text_processor: TextProcessor | None = None,
+        logger: ILoggerPort | None = None,
     ) -> None:
         self._max_file_size_bytes = max_file_size_bytes
         self._max_pdf_pages = max_pdf_pages
         self._max_decompressed_size_bytes = max_decompressed_size_bytes
         self._max_text_chars = max_text_chars
         self._text_processor = text_processor or TextProcessor()
+        self._logger = logger or NullLoggerAdapter()
 
     def extract(
         self,
@@ -80,22 +84,44 @@ class PyMuPdfDocxExtractor(IDocumentExtractorPort):
         filename: str | None = None,
         content_type: str | None = None,
     ) -> DocumentText:
-        if not file_bytes:
-            raise InvalidDocumentError("The uploaded file is empty")
-        if len(file_bytes) > self._max_file_size_bytes:
-            raise FileTooLargeError()
+        self._logger.debug(
+            "document_extraction_started",
+            filename=filename,
+            file_size_bytes=len(file_bytes),
+        )
+        try:
+            if not file_bytes:
+                raise InvalidDocumentError("The uploaded file is empty")
+            if len(file_bytes) > self._max_file_size_bytes:
+                raise FileTooLargeError()
 
-        document_format = self._detect_format(file_bytes, filename, content_type)
-        if document_format == "pdf":
-            result = self._extract_pdf(file_bytes)
-        else:
-            result = self._extract_docx(file_bytes)
+            document_format = self._detect_format(file_bytes, filename, content_type)
+            if document_format == "pdf":
+                result = self._extract_pdf(file_bytes)
+            else:
+                result = self._extract_docx(file_bytes)
 
-        normalized = self._text_processor.normalize(result.text)
-        if not normalized:
-            raise NoExtractableTextError()
-        if len(normalized) > self._max_text_chars:
-            raise DocumentLimitError("Extracted text exceeds the configured input limit")
+            normalized = self._text_processor.normalize(result.text)
+            if not normalized:
+                raise NoExtractableTextError()
+            if len(normalized) > self._max_text_chars:
+                raise DocumentLimitError("Extracted text exceeds the configured input limit")
+        except Exception as exc:
+            self._logger.warning(
+                "document_extraction_failed",
+                filename=filename,
+                error_code=getattr(exc, "code", type(exc).__name__),
+            )
+            raise
+
+        self._logger.info(
+            "document_extraction_completed",
+            filename=filename,
+            format=result.format,
+            page_count=result.page_count,
+            char_count=len(normalized),
+            warnings_count=len(result.warnings),
+        )
         return DocumentText(
             text=normalized,
             format=result.format,

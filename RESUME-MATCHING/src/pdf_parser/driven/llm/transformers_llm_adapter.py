@@ -8,12 +8,14 @@ from collections.abc import Sequence
 from typing import Any
 
 from pdf_parser.driven.llm.model_manager import ModelManager
+from pdf_parser.driven.logging.null_logger_adapter import NullLoggerAdapter
 from pdf_parser.ports.outbound.llm_generator_port import (
     ChatMessage,
     CompletionStatus,
     GenerationResult,
     ILLMGeneratorPort,
 )
+from pdf_parser.ports.outbound.logger_port import ILoggerPort
 
 
 def _load_torch() -> Any:
@@ -68,6 +70,7 @@ class TransformersLLMAdapter(ILLMGeneratorPort):
         max_new_tokens: int,
         torch_module: Any | None = None,
         generation_lock: threading.Lock | None = None,
+        logger: ILoggerPort | None = None,
     ) -> None:
         if max_new_tokens >= context_window_tokens:
             raise ValueError("max_new_tokens must be less than context_window_tokens")
@@ -78,6 +81,7 @@ class TransformersLLMAdapter(ILLMGeneratorPort):
         self._context_window_tokens = context_window_tokens
         self._max_new_tokens = max_new_tokens
         self._generation_lock = generation_lock or threading.Lock()
+        self._logger = logger or NullLoggerAdapter()
 
     def generate(self, messages: Sequence[ChatMessage]) -> GenerationResult:
         prompt = self._tokenizer.apply_chat_template(
@@ -95,6 +99,12 @@ class TransformersLLMAdapter(ILLMGeneratorPort):
         )
         input_tokens = int(encoded["input_ids"].shape[-1])
         if input_tokens + self._max_new_tokens > self._context_window_tokens:
+            self._logger.warning(
+                "context_limit_exceeded",
+                input_tokens=input_tokens,
+                max_new_tokens=self._max_new_tokens,
+                context_window_tokens=self._context_window_tokens,
+            )
             return GenerationResult(
                 raw_text="",
                 completion_status=CompletionStatus.FAILED,
@@ -115,7 +125,16 @@ class TransformersLLMAdapter(ILLMGeneratorPort):
         }
 
         with self._generation_lock:
-            return self._generate_locked(model_inputs, input_tokens, device)
+            result = self._generate_locked(model_inputs, input_tokens, device)
+        self._logger.debug(
+            "llm_generation_metrics",
+            input_tokens=result.input_tokens,
+            output_tokens=result.output_tokens,
+            generation_ms=result.generation_ms,
+            completion_status=result.completion_status.value,
+            peak_allocated_vram_bytes=result.peak_allocated_vram_bytes,
+        )
+        return result
 
     def generate_batch(
         self,
@@ -142,6 +161,13 @@ class TransformersLLMAdapter(ILLMGeneratorPort):
             )
             input_tokens = int(encoded["input_ids"].shape[-1])
             if input_tokens + self._max_new_tokens > self._context_window_tokens:
+                self._logger.warning(
+                    "context_limit_exceeded",
+                    batch_index=idx,
+                    input_tokens=input_tokens,
+                    max_new_tokens=self._max_new_tokens,
+                    context_window_tokens=self._context_window_tokens,
+                )
                 results[idx] = GenerationResult(
                     raw_text="",
                     completion_status=CompletionStatus.FAILED,
@@ -163,6 +189,11 @@ class TransformersLLMAdapter(ILLMGeneratorPort):
             device = _model_input_device(self._model)
             for start in range(0, len(eligible), max_concurrency):
                 chunk = eligible[start : start + max_concurrency]
+                self._logger.debug(
+                    "llm_micro_batch_started",
+                    batch_size=len(chunk),
+                    eligible_total=len(eligible),
+                )
                 with self._generation_lock:
                     self._run_micro_batch_locked(chunk, device, results)
 

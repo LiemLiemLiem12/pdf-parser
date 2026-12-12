@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from time import perf_counter
 from typing import Literal
 
 from pdf_parser.domain.entities.parse_result import (
@@ -30,6 +31,7 @@ from pdf_parser.domain.processing.profile_normalizer import ProfileNormalizer
 from pdf_parser.domain.processing.prompt_builder import PromptBuilder
 from pdf_parser.domain.processing.text_processor import TextProcessor
 from pdf_parser.domain.validation.resume_validator import ResumeValidator, ValidationResult
+from pdf_parser.driven.logging.null_logger_adapter import NullLoggerAdapter
 from pdf_parser.ports.outbound.document_extractor_port import IDocumentExtractorPort
 from pdf_parser.ports.outbound.llm_generator_port import (
     ChatMessage,
@@ -37,6 +39,7 @@ from pdf_parser.ports.outbound.llm_generator_port import (
     GenerationResult,
     ILLMGeneratorPort,
 )
+from pdf_parser.ports.outbound.logger_port import ILoggerPort
 from pdf_parser.ports.outbound.prompt_repository_port import IPromptRepositoryPort
 from pdf_parser.ports.outbound.taxonomy_repository_port import ITaxonomyRepositoryPort
 
@@ -128,6 +131,7 @@ class CVParsingService(ICVParsingService):
         retry_cap: int = 1,
         max_input_chars: int | None = 50_000,
         default_batch_concurrency: int = 1,
+        logger: ILoggerPort | None = None,
     ) -> None:
         if retry_cap not in (0, 1):
             raise ValueError("retry_cap must be 0 or 1")
@@ -159,6 +163,7 @@ class CVParsingService(ICVParsingService):
         self._retry_cap = retry_cap
         self._max_input_chars = max_input_chars
         self._default_batch_concurrency = default_batch_concurrency
+        self._logger = logger or NullLoggerAdapter()
 
     def parse_bytes(
         self,
@@ -216,21 +221,37 @@ class CVParsingService(ICVParsingService):
         if not file_paths:
             return []
 
+        batch_start = perf_counter()
+        self._logger.info(
+            "batch_parse_started",
+            total_files=len(file_paths),
+            k=effective_k,
+            on_error=on_error,
+            allow_retry=allow_retry,
+        )
         if effective_k == 1 or len(file_paths) == 1:
-            return self._parse_batch_sequential(
+            results = self._parse_batch_sequential(
                 file_paths,
                 allow_retry=allow_retry,
                 on_error=on_error,
                 error_sink=error_sink,
             )
-
-        return self._parse_batch_parallel(
-            file_paths,
-            k=effective_k,
-            allow_retry=allow_retry,
-            on_error=on_error,
-            error_sink=error_sink,
+        else:
+            results = self._parse_batch_parallel(
+                file_paths,
+                k=effective_k,
+                allow_retry=allow_retry,
+                on_error=on_error,
+                error_sink=error_sink,
+            )
+        self._logger.info(
+            "batch_parse_completed",
+            total_files=len(file_paths),
+            succeeded=len(results),
+            failed=len(file_paths) - len(results),
+            total_ms=round((perf_counter() - batch_start) * 1000, 2),
         )
+        return results
 
     def _parse_batch_sequential(
         self,
@@ -276,6 +297,11 @@ class CVParsingService(ICVParsingService):
             elif item is not None:
                 prepared.append(item)
 
+        self._logger.info(
+            "batch_phase1_completed",
+            prepared=len(prepared),
+            failed=len(errors),
+        )
         if on_error == "raise" and errors:
             raise errors[min(errors)]
 
@@ -305,6 +331,12 @@ class CVParsingService(ICVParsingService):
                 elif err is not None:
                     errors[item.idx] = err
 
+            self._logger.info(
+                "batch_phase2_completed",
+                succeeded=len(results_by_idx),
+                retry_queued=len(retry_queue),
+                failed=len(errors),
+            )
             if retry_queue and (on_error == "skip" or not errors):
                 attempt2_gens = self._generate_batch_safe(
                     [r.messages for r in retry_queue],
@@ -323,6 +355,12 @@ class CVParsingService(ICVParsingService):
                         results_by_idx[r_item.prepared.idx] = result
                     elif err is not None:
                         errors[r_item.prepared.idx] = err
+                self._logger.info(
+                    "batch_phase3_completed",
+                    retried=len(retry_queue),
+                    total_succeeded=len(results_by_idx),
+                    total_failed=len(errors),
+                )
 
         if on_error == "raise" and errors:
             raise errors[min(errors)]
@@ -482,6 +520,12 @@ class CVParsingService(ICVParsingService):
 
         if non_english_fields:
             can_retry = allow_retry and attempt_count <= self._retry_cap
+            self._logger.warning(
+                "non_english_output_detected",
+                attempt_count=attempt_count,
+                non_english_fields=list(non_english_fields),
+                will_retry=can_retry,
+            )
             if can_retry:
                 correction_messages = self._prompt_builder.build_correction(
                     messages,
@@ -610,15 +654,46 @@ class CVParsingService(ICVParsingService):
         source_name: str | None,
         allow_retry: bool,
     ) -> ParseResult:
+        started_at = perf_counter()
+        parse_log = self._logger.with_context(cv_id=cv_id, source_name=source_name)
         self._validate_normalized_text(text)
 
+        parse_log.info(
+            "cv_parse_started",
+            text_chars=len(text),
+            prompt_version=self._prompt_builder.version,
+            allow_retry=allow_retry,
+        )
         messages = self._prompt_builder.build(text)
         attempt_count = 0
         first_attempt_status: FirstAttemptStatus | None = None
 
         while True:
             attempt_count += 1
-            generation = self._generate(messages, attempt_count, first_attempt_status)
+            parse_log.debug(
+                "llm_attempt_started",
+                attempt_count=attempt_count,
+                message_count=len(messages),
+            )
+            try:
+                generation = self._generate(messages, attempt_count, first_attempt_status)
+            except ParserError as exc:
+                parse_log.error(
+                    "cv_parse_failed",
+                    exc=exc,
+                    attempt_count=attempt_count,
+                    error_code=exc.code,
+                )
+                raise
+
+            parse_log.info(
+                "llm_attempt_completed",
+                attempt_count=attempt_count,
+                completion_status=generation.completion_status.value,
+                input_tokens=generation.input_tokens,
+                output_tokens=generation.output_tokens,
+                generation_ms=generation.generation_ms,
+            )
 
             gen_error = self._check_generation_status(
                 generation,
@@ -626,6 +701,12 @@ class CVParsingService(ICVParsingService):
                 first_attempt_status=first_attempt_status,
             )
             if gen_error is not None:
+                parse_log.error(
+                    "cv_parse_failed",
+                    exc=gen_error,
+                    attempt_count=attempt_count,
+                    error_code=gen_error.code,
+                )
                 raise gen_error
 
             try:
@@ -641,6 +722,12 @@ class CVParsingService(ICVParsingService):
                     first_attempt_status = status
 
                 can_retry = allow_retry and attempt_count <= self._retry_cap
+                parse_log.warning(
+                    "llm_output_retry_triggered",
+                    attempt_count=attempt_count,
+                    error_code=exc.code,
+                    can_retry=can_retry,
+                )
                 if can_retry:
                     messages = self._prompt_builder.build_correction(
                         messages,
@@ -654,6 +741,12 @@ class CVParsingService(ICVParsingService):
                         "attempt_count": attempt_count,
                         "first_attempt_status": first_attempt_status,
                     }
+                )
+                parse_log.error(
+                    "cv_parse_failed",
+                    exc=exc,
+                    attempt_count=attempt_count,
+                    error_code=exc.code,
                 )
                 raise
 
@@ -673,7 +766,7 @@ class CVParsingService(ICVParsingService):
             if first_attempt_status is None:
                 first_attempt_status = "valid"
 
-            return self._build_parse_result(
+            result = self._build_parse_result(
                 validation=final_validation,
                 generation=generation,
                 extra_warnings=extra_warnings,
@@ -683,6 +776,14 @@ class CVParsingService(ICVParsingService):
                 attempt_count=attempt_count,
                 first_attempt_status=first_attempt_status,
             )
+            parse_log.info(
+                "cv_parse_completed",
+                attempt_count=attempt_count,
+                first_attempt_status=first_attempt_status,
+                warnings_count=len(result.metadata.warnings),
+                total_ms=round((perf_counter() - started_at) * 1000, 2),
+            )
+            return result
 
     def _generate(
         self,
