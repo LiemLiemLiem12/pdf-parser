@@ -31,4 +31,5 @@ missing_education_penalty = 0.95
 [storage]
 # Giai đoạn 1: Lưu trực tiếp xuống file .faiss trên ổ cứng
 faiss_index_path = "data/storage/candidates.faiss"
+result_root = "result"
 taxonomy_path = "data/skill_taxonomy.json"

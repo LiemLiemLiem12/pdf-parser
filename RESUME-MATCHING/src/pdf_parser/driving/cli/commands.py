@@ -16,6 +16,7 @@ from pdf_parser.driving.cli.presenters import (
     OutputFormat,
     format_console_summary,
     serialize_result,
+    write_index_manifest,
     write_json_result,
     write_jsonl_batch,
 )
@@ -143,6 +144,44 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Optional path to matching.toml.",
     )
     p_index.add_argument(
+        "--internship-batch-id",
+        "--batch-id",
+        dest="internship_batch_id",
+        type=str,
+        default=None,
+        help="Internship batch identifier used with --position-id to store FAISS under result/{batch_id}/{position_id}/.",
+    )
+    p_index.add_argument(
+        "--position-id",
+        dest="position_id",
+        type=str,
+        default=None,
+        help="Position identifier used with --internship-batch-id to store FAISS under result/{batch_id}/{position_id}/.",
+    )
+    p_index.add_argument(
+        "--result-root",
+        type=Path,
+        default=None,
+        help="Optional root directory for scoped FAISS outputs (default from matching.toml or 'result/').",
+    )
+    p_index.add_argument(
+        "--index-path",
+        type=Path,
+        default=None,
+        help="Optional explicit path to output .faiss file (cannot be combined with batch/position IDs).",
+    )
+    p_index.add_argument(
+        "--encoder",
+        choices=("bge-m3", "hashing"),
+        default=None,
+        help="Optional encoder backend override ('bge-m3' or 'hashing').",
+    )
+    p_index.add_argument(
+        "--overwrite-index",
+        action="store_true",
+        help="Remove existing .faiss/.meta.json at the target path before indexing.",
+    )
+    p_index.add_argument(
         "--output",
         type=Path,
         default=None,
@@ -196,33 +235,82 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
 
         if args.command == "parse-and-index":
-            from matching_engine.container import build_container
+            from matching_engine.container import (
+                DEFAULT_CONFIG_PATH,
+                EngineSettings,
+                build_container,
+                resolve_index_path,
+            )
             from matching_engine.domain.entities.candidate import CVProfile
 
+            effective_matching_cfg = (
+                args.matching_config if args.matching_config is not None else DEFAULT_CONFIG_PATH
+            )
+            matching_settings = EngineSettings.from_toml(effective_matching_cfg)
+            target_index_path = resolve_index_path(
+                settings=matching_settings,
+                index_path=args.index_path,
+                internship_batch_id=args.internship_batch_id,
+                position_id=args.position_id,
+                result_root=args.result_root,
+            )
+
             files = _collect_resume_files(args.input)
-            results, _ = _run_batch_parse(container, files, args)
+            results, errors = _run_batch_parse(container, files, args)
             if files and not results:
                 print("Error: All resume files failed to parse.", file=sys.stderr)
                 return 1
 
+            if args.overwrite_index:
+                target_meta_path = target_index_path.with_suffix(".meta.json")
+                for stale_file in (target_index_path, target_meta_path):
+                    if stale_file.exists():
+                        stale_file.unlink()
+
+            scoped_parsed_jsonl: Path | None = None
+            if args.internship_batch_id is not None and args.position_id is not None:
+                scoped_dir = target_index_path.parent
+                scoped_parsed_jsonl = scoped_dir / "parsed_cvs.jsonl"
+                write_jsonl_batch(results, scoped_parsed_jsonl, output_format="matching")
+
             if args.output is not None:
                 if len(results) == 1 and args.input.is_file():
                     write_json_result(results[0], args.output, output_format="matching")
-                else:
+                elif scoped_parsed_jsonl is None or args.output.resolve() != scoped_parsed_jsonl.resolve():
                     write_jsonl_batch(results, args.output, output_format="matching")
 
-            matching_container = (
-                build_container(config_path=args.matching_config)
-                if args.matching_config is not None
-                else build_container()
+            matching_container = build_container(
+                config_path=effective_matching_cfg,
+                index_path=target_index_path,
+                encoder_backend=args.encoder,
             )
             cv_profiles = [
                 CVProfile.from_dict(res.matching_profile.to_dict())
                 for res in results
             ]
             index_results = matching_container.indexing_service.index_batch(cv_profiles)
+            total_in_repo = matching_container.candidate_repository.count()
+
+            if args.internship_batch_id is not None and args.position_id is not None:
+                write_index_manifest(
+                    target_index_path.parent / "index_manifest.json",
+                    internship_batch_id=args.internship_batch_id,
+                    position_id=args.position_id,
+                    index_path=target_index_path,
+                    meta_path=target_index_path.with_suffix(".meta.json"),
+                    parsed_jsonl_path=scoped_parsed_jsonl,
+                    results=results,
+                    errors=errors,
+                    total_in_repository=total_in_repo,
+                    overwrite_index=bool(args.overwrite_index),
+                )
+
             for res, idx_res in zip(results, index_results, strict=True):
                 print(f"{format_console_summary(res)} -> {idx_res.status}")
+            print(
+                f"[OK] Indexed {len(index_results)} CV(s) (total in repo: {total_in_repo}) "
+                f"-> {target_index_path}"
+            )
             return 0
 
         parser.error(f"Unknown command: {args.command}")

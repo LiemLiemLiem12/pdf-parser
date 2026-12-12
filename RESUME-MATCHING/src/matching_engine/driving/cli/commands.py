@@ -13,8 +13,10 @@ from matching_engine.container import (
     DEFAULT_CONFIG_PATH,
     AppContainer,
     EncoderBackend,
+    EngineSettings,
     PROJECT_ROOT,
     build_container,
+    resolve_index_path,
 )
 from matching_engine.domain.entities.candidate import CVProfile
 from matching_engine.domain.entities.evaluation import EvaluationPair
@@ -86,6 +88,27 @@ def _add_common_flags(subparser: argparse.ArgumentParser) -> None:
         type=Path,
         default=None,
         help="Đường dẫn tới file lưu vector `.faiss` (mặc định từ cấu hình).",
+    )
+    subparser.add_argument(
+        "--internship-batch-id",
+        "--batch-id",
+        dest="internship_batch_id",
+        type=str,
+        default=None,
+        help="Mã đợt thực tập, dùng kèm --position-id để trỏ tới result/{batch_id}/{position_id}/candidates.faiss.",
+    )
+    subparser.add_argument(
+        "--position-id",
+        dest="position_id",
+        type=str,
+        default=None,
+        help="Mã vị trí tuyển dụng, dùng kèm --internship-batch-id để trỏ tới result/{batch_id}/{position_id}/candidates.faiss.",
+    )
+    subparser.add_argument(
+        "--result-root",
+        type=Path,
+        default=None,
+        help="Thư mục gốc cho result/{batch_id}/{position_id}/ (mặc định từ matching.toml hoặc 'result/').",
     )
     subparser.add_argument(
         "--taxonomy-path",
@@ -237,9 +260,24 @@ def run_cli(
 
     try:
         encoder_choice: EncoderBackend | None = args.encoder
+        effective_index_override = args.index_path
+        if (
+            args.internship_batch_id is not None
+            or args.position_id is not None
+            or args.result_root is not None
+        ):
+            cli_settings = EngineSettings.from_toml(args.config)
+            effective_index_override = resolve_index_path(
+                settings=cli_settings,
+                index_path=args.index_path,
+                internship_batch_id=args.internship_batch_id,
+                position_id=args.position_id,
+                result_root=args.result_root,
+            )
+
         container = container_factory(
             config_path=args.config,
-            index_path=args.index_path,
+            index_path=effective_index_override,
             taxonomy_path=args.taxonomy_path,
             encoder_backend=encoder_choice,
         )
@@ -249,7 +287,7 @@ def run_cli(
             profiles = [CVProfile.from_dict(item) for item in raw_cvs]
             results = container.indexing_service.index_batch(profiles)
             total_count = container.candidate_repository.count()
-            effective_path = args.index_path or container.settings.index_path
+            effective_path = effective_index_override or container.settings.index_path
             present_index_results(
                 results=results,
                 total_in_repo=total_count,

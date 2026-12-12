@@ -163,3 +163,212 @@ def test_cli_parse_and_index_with_k(tmp_path: Path, monkeypatch) -> None:
     assert exit_code == 0
     lines = [line for line in out_jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
     assert len(lines) == 2
+
+
+def test_cli_parse_and_index_scoped_result_directory_and_matching_cli(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from matching_engine.driving.cli.commands import run_cli as matching_run_cli
+
+    monkeypatch.setenv("PDF_PARSER_MODE", "mock")
+    monkeypatch.setenv("PDF_PARSER_MODEL_ALIAS", "mock")
+
+    in_dir = tmp_path / "cvs"
+    in_dir.mkdir()
+    _write_minimal_pdf(in_dir / "cv_01.pdf", "Alice - Python Backend Engineer")
+    _write_minimal_pdf(in_dir / "cv_02.pdf", "Bob - ML Engineer")
+
+    result_root = tmp_path / "result"
+    taxonomy_path = Path(__file__).resolve().parents[2] / "data" / "skill_taxonomy.json"
+    matching_cfg = tmp_path / "matching.toml"
+    matching_cfg.write_text(
+        f'[ml]\nencoder_backend = "bge-m3"\nvector_dimension = 64\n\n'
+        f'[storage]\ntaxonomy_path = "{taxonomy_path.as_posix()}"\n',
+        encoding="utf-8",
+    )
+
+    exit_code = parser_cli_main(
+        [
+            "parse-and-index",
+            "--input",
+            str(in_dir),
+            "--matching-config",
+            str(matching_cfg),
+            "--internship-batch-id",
+            "BATCH_2026_01",
+            "--position-id",
+            "POS_BACKEND",
+            "--result-root",
+            str(result_root),
+            "--encoder",
+            "hashing",
+            "--k",
+            "2",
+        ]
+    )
+    assert exit_code == 0
+
+    scoped_dir = result_root / "BATCH_2026_01" / "POS_BACKEND"
+    faiss_path = scoped_dir / "candidates.faiss"
+    meta_path = scoped_dir / "candidates.meta.json"
+    parsed_jsonl_path = scoped_dir / "parsed_cvs.jsonl"
+    manifest_path = scoped_dir / "index_manifest.json"
+
+    assert faiss_path.exists()
+    assert meta_path.exists()
+    assert parsed_jsonl_path.exists()
+    assert manifest_path.exists()
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["internship_batch_id"] == "BATCH_2026_01"
+    assert manifest["position_id"] == "POS_BACKEND"
+    assert manifest["parsed_count"] == 2
+    assert manifest["total_in_repository"] == 2
+
+    jd_path = tmp_path / "jd.json"
+    jd_path.write_text(
+        json.dumps(
+            {
+                "jd_id": "JD_POS_BACKEND",
+                "role_title": "Backend Engineer",
+                "must_have_skills": ["Python"],
+                "nice_to_have_skills": [],
+                "min_experience_years": 0.0,
+                "education_level": "Bachelor",
+                "experience_requirements": "Build Python services.",
+            }
+        ),
+        encoding="utf-8",
+    )
+    match_out = tmp_path / "match_results.json"
+    match_code = matching_run_cli(
+        [
+            "match",
+            "--jd",
+            str(jd_path),
+            "--config",
+            str(matching_cfg),
+            "--internship-batch-id",
+            "BATCH_2026_01",
+            "--position-id",
+            "POS_BACKEND",
+            "--result-root",
+            str(result_root),
+            "--encoder",
+            "hashing",
+            "--output",
+            str(match_out),
+        ]
+    )
+    assert match_code == 0
+    matched = json.loads(match_out.read_text(encoding="utf-8"))
+    assert len(matched) == 2
+
+
+def test_cli_parse_and_index_overwrite_index(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("PDF_PARSER_MODE", "mock")
+    monkeypatch.setenv("PDF_PARSER_MODEL_ALIAS", "mock")
+
+    in_dir = tmp_path / "cvs"
+    in_dir.mkdir()
+    cv1 = in_dir / "cv_01.pdf"
+    cv2 = in_dir / "cv_02.pdf"
+    _write_minimal_pdf(cv1, "Alice - Python Engineer")
+    _write_minimal_pdf(cv2, "Bob - Data Engineer")
+
+    result_root = tmp_path / "result"
+    taxonomy_path = Path(__file__).resolve().parents[2] / "data" / "skill_taxonomy.json"
+    matching_cfg = tmp_path / "matching.toml"
+    matching_cfg.write_text(
+        f'[ml]\nencoder_backend = "hashing"\nvector_dimension = 64\n\n'
+        f'[storage]\ntaxonomy_path = "{taxonomy_path.as_posix()}"\n',
+        encoding="utf-8",
+    )
+
+    base_args = [
+        "parse-and-index",
+        "--input",
+        str(in_dir),
+        "--matching-config",
+        str(matching_cfg),
+        "--internship-batch-id",
+        "BATCH_02",
+        "--position-id",
+        "POS_DATA",
+        "--result-root",
+        str(result_root),
+    ]
+    assert parser_cli_main(base_args) == 0
+
+    cv2.unlink()
+    assert parser_cli_main([*base_args, "--overwrite-index"]) == 0
+
+    manifest = json.loads(
+        (result_root / "BATCH_02" / "POS_DATA" / "index_manifest.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert manifest["total_in_repository"] == 1
+    assert manifest["overwrite_index"] is True
+
+
+def test_cli_parse_and_index_scope_validation_errors(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    monkeypatch.setenv("PDF_PARSER_MODE", "mock")
+    monkeypatch.setenv("PDF_PARSER_MODEL_ALIAS", "mock")
+
+    in_dir = tmp_path / "cvs"
+    in_dir.mkdir()
+    _write_minimal_pdf(in_dir / "cv_01.pdf", "Alice - Python Engineer")
+
+    # Missing --position-id
+    assert (
+        parser_cli_main(
+            [
+                "parse-and-index",
+                "--input",
+                str(in_dir),
+                "--internship-batch-id",
+                "BATCH_01",
+            ]
+        )
+        == 1
+    )
+    assert "position-id" in capsys.readouterr().err
+
+    # Path traversal attempt
+    assert (
+        parser_cli_main(
+            [
+                "parse-and-index",
+                "--input",
+                str(in_dir),
+                "--internship-batch-id",
+                "BATCH_01",
+                "--position-id",
+                "../escape",
+            ]
+        )
+        == 1
+    )
+    assert "position_id" in capsys.readouterr().err
+
+    # Conflicting --index-path and batch/position
+    assert (
+        parser_cli_main(
+            [
+                "parse-and-index",
+                "--input",
+                str(in_dir),
+                "--internship-batch-id",
+                "BATCH_01",
+                "--position-id",
+                "POS_01",
+                "--index-path",
+                str(tmp_path / "custom.faiss"),
+            ]
+        )
+        == 1
+    )
+    assert "index-path" in capsys.readouterr().err

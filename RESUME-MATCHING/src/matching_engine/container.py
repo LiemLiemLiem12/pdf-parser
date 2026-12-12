@@ -6,6 +6,7 @@ Driving (CLI / FastAPI) -> Inbound Services -> Domain & Outbound Ports -> Driven
 
 from __future__ import annotations
 
+import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -53,7 +54,10 @@ from matching_engine.ports.outbound.reranker_port import IRerankerPort
 from matching_engine.ports.outbound.taxonomy_repository import ITaxonomyRepository
 
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "configs" / "matching.toml"
+DEFAULT_RESULT_ROOT = PROJECT_ROOT / "result"
+DEFAULT_SCOPED_INDEX_FILENAME = "candidates.faiss"
 EncoderBackend = Literal["bge-m3", "hashing"]
+_SAFE_SCOPE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +83,7 @@ class EngineSettings:
     missing_education_penalty: float = 0.95
 
     index_path: Path = DEFAULT_FAISS_INDEX_PATH
+    result_root: Path = DEFAULT_RESULT_ROOT
     taxonomy_path: Path = DEFAULT_TAXONOMY_PATH
 
     @classmethod
@@ -94,11 +99,17 @@ class EngineSettings:
         storage_cfg = raw.get("storage", {})
 
         raw_index = storage_cfg.get("faiss_index_path")
+        raw_result_root = storage_cfg.get("result_root")
         raw_tax = storage_cfg.get("taxonomy_path")
         resolved_index = (
             (PROJECT_ROOT / raw_index).resolve()
             if raw_index and not Path(raw_index).is_absolute()
             else (Path(raw_index) if raw_index else DEFAULT_FAISS_INDEX_PATH)
+        )
+        resolved_result_root = (
+            (PROJECT_ROOT / raw_result_root).resolve()
+            if raw_result_root and not Path(raw_result_root).is_absolute()
+            else (Path(raw_result_root) if raw_result_root else DEFAULT_RESULT_ROOT)
         )
         resolved_tax = (
             (PROJECT_ROOT / raw_tax).resolve()
@@ -140,8 +151,61 @@ class EngineSettings:
                 constraints_cfg.get("missing_education_penalty", 0.95)
             ),
             index_path=resolved_index,
+            result_root=resolved_result_root,
             taxonomy_path=resolved_tax,
         )
+
+
+def validate_scope_identifier(value: str, *, field_name: str) -> str:
+    """Validate an internship_batch_id or position_id to prevent path traversal."""
+    cleaned = value.strip()
+    if not cleaned or cleaned in (".", "..") or not _SAFE_SCOPE_ID_RE.match(cleaned):
+        raise ValueError(
+            f"{field_name} không hợp lệ: {value!r}. "
+            "Chỉ cho phép chữ, số, '.', '_', '-' và bắt đầu bằng chữ hoặc số (tối đa 128 ký tự)."
+        )
+    return cleaned
+
+
+def resolve_index_path(
+    *,
+    settings: EngineSettings,
+    index_path: str | Path | None = None,
+    internship_batch_id: str | None = None,
+    position_id: str | None = None,
+    result_root: str | Path | None = None,
+) -> Path:
+    """Resolve effective `.faiss` file path from explicit path or batch/position scope."""
+    has_batch = internship_batch_id is not None
+    has_position = position_id is not None
+    if has_batch != has_position:
+        raise ValueError(
+            "Phải truyền đồng thời cả --internship-batch-id và --position-id."
+        )
+
+    if has_batch and has_position:
+        if index_path is not None:
+            raise ValueError(
+                "Không thể dùng đồng thời --index-path với "
+                "--internship-batch-id / --position-id."
+            )
+        safe_batch = validate_scope_identifier(
+            internship_batch_id or "", field_name="internship_batch_id"
+        )
+        safe_pos = validate_scope_identifier(
+            position_id or "", field_name="position_id"
+        )
+        root = Path(result_root) if result_root is not None else settings.result_root
+        return root / safe_batch / safe_pos / DEFAULT_SCOPED_INDEX_FILENAME
+
+    if index_path is not None:
+        raw_str = str(index_path)
+        candidate = Path(index_path)
+        if raw_str.endswith(("/", "\\")) or (candidate.exists() and candidate.is_dir()):
+            return candidate / DEFAULT_SCOPED_INDEX_FILENAME
+        return candidate
+
+    return settings.index_path
 
 
 def get_candidate_repository(
@@ -179,6 +243,9 @@ def build_container(
     config_path: str | Path = DEFAULT_CONFIG_PATH,
     *,
     index_path: str | Path | None = None,
+    internship_batch_id: str | None = None,
+    position_id: str | None = None,
+    result_root: str | Path | None = None,
     taxonomy_path: str | Path | None = None,
     encoder_backend: EncoderBackend | None = None,
     candidate_repository: ICandidateRepository | None = None,
@@ -189,7 +256,13 @@ def build_container(
     settings = EngineSettings.from_toml(config_path)
 
     effective_backend: EncoderBackend = encoder_backend or settings.encoder_backend
-    effective_index_path = Path(index_path) if index_path is not None else settings.index_path
+    effective_index_path = resolve_index_path(
+        settings=settings,
+        index_path=index_path,
+        internship_batch_id=internship_batch_id,
+        position_id=position_id,
+        result_root=result_root,
+    )
     effective_tax_path = (
         Path(taxonomy_path) if taxonomy_path is not None else settings.taxonomy_path
     )
@@ -272,9 +345,13 @@ __all__ = [
     "AppContainer",
     "DEFAULT_CONFIG_PATH",
     "DEFAULT_FAISS_INDEX_PATH",
+    "DEFAULT_RESULT_ROOT",
+    "DEFAULT_SCOPED_INDEX_FILENAME",
     "DEFAULT_VECTOR_DIMENSION",
     "EngineSettings",
     "build_container",
     "faiss_candidate_repository",
     "get_candidate_repository",
+    "resolve_index_path",
+    "validate_scope_identifier",
 ]
