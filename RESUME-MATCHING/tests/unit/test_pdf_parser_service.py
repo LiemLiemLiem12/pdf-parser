@@ -19,6 +19,7 @@ from pdf_parser.driven.llm.mock_llm_adapter import (
     MockScenario,
 )
 from pdf_parser.driven.storage.file_prompt_repository import FilePromptRepository
+from pdf_parser.driven.storage.json_taxonomy_repository import JsonParserTaxonomyRepository
 from pdf_parser.ports.inbound.parsing_service import CVParsingService
 from pdf_parser.ports.outbound.llm_generator_port import (
     ChatMessage,
@@ -239,3 +240,87 @@ def test_parse_batch_rejects_non_positive_k(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="k must be >= 1"):
         service.parse_batch([], k=0)
+
+
+def test_parsing_service_normalizes_known_vi_skills_and_university_without_retry() -> None:
+    vi_known_payload = json.loads(json.dumps(_VALID_PROFILE_V2))
+    vi_known_payload["skills"] = ["Kỹ năng giao tiếp", "Tin học văn phòng"]
+    vi_known_payload["matching_profile"]["skills"] = ["Làm việc nhóm", "Python"]
+    vi_known_payload["education"][0]["institution"] = "Trường Đại học Công nghệ Thông tin"
+
+    generator = SequenceLLMGenerator(
+        [
+            GenerationResult(
+                raw_text=json.dumps(vi_known_payload, ensure_ascii=False),
+                completion_status=CompletionStatus.COMPLETED,
+            )
+        ]
+    )
+    service = CVParsingService(
+        generator=generator,
+        document_extractor=FakeDocumentExtractor(),
+        prompt_repository=FilePromptRepository(),
+        taxonomy_repository=JsonParserTaxonomyRepository(),
+        retry_cap=1,
+    )
+    result = service.parse_text("CV Tiếng Việt", cv_id="CV_TAX_01")
+    assert result.metadata.attempt_count == 1
+    assert result.metadata.first_attempt_status == "valid"
+    assert result.metadata.warnings == []
+    assert result.data.skills == ["Communication", "Microsoft Office"]
+    assert result.matching_profile.skills == ("Teamwork", "Python")
+    assert result.data.education[0].institution == "University of Information Technology - VNUHCM"
+
+
+def test_parsing_service_retries_on_non_english_and_warns_if_still_present() -> None:
+    vi_payload = json.loads(json.dumps(_VALID_PROFILE_V2))
+    vi_payload["skills"] = ["Python", "Quản trị rủi ro đặc thù"]
+    vi_payload["matching_profile"]["skills"] = ["Python", "Quản trị rủi ro đặc thù"]
+
+    # Case 1: attempt 1 has Vietnamese -> retry succeeds with English
+    gen_retry_ok = SequenceLLMGenerator(
+        [
+            GenerationResult(
+                raw_text=json.dumps(vi_payload, ensure_ascii=False),
+                completion_status=CompletionStatus.COMPLETED,
+            ),
+            GenerationResult(
+                raw_text=json.dumps(_VALID_PROFILE_V2, ensure_ascii=False),
+                completion_status=CompletionStatus.COMPLETED,
+            ),
+        ]
+    )
+    service_ok = CVParsingService(
+        generator=gen_retry_ok,
+        document_extractor=FakeDocumentExtractor(),
+        prompt_repository=FilePromptRepository(),
+        retry_cap=1,
+    )
+    res_ok = service_ok.parse_text("CV Tiếng Việt", cv_id="CV_RETRY_OK")
+    assert res_ok.metadata.attempt_count == 2
+    assert res_ok.metadata.first_attempt_status == "non_english"
+    assert res_ok.metadata.warnings == []
+
+    # Case 2: attempt 1 & attempt 2 still have Vietnamese -> succeeds with metadata warning
+    gen_still_vi = SequenceLLMGenerator(
+        [
+            GenerationResult(
+                raw_text=json.dumps(vi_payload, ensure_ascii=False),
+                completion_status=CompletionStatus.COMPLETED,
+            ),
+            GenerationResult(
+                raw_text=json.dumps(vi_payload, ensure_ascii=False),
+                completion_status=CompletionStatus.COMPLETED,
+            ),
+        ]
+    )
+    service_warn = CVParsingService(
+        generator=gen_still_vi,
+        document_extractor=FakeDocumentExtractor(),
+        prompt_repository=FilePromptRepository(),
+        retry_cap=1,
+    )
+    res_warn = service_warn.parse_text("CV Tiếng Việt", cv_id="CV_WARN")
+    assert res_warn.metadata.attempt_count == 2
+    assert res_warn.metadata.first_attempt_status == "non_english"
+    assert any("non_english_detected:" in w for w in res_warn.metadata.warnings)

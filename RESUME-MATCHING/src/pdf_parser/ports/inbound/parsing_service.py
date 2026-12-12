@@ -26,9 +26,10 @@ from pdf_parser.domain.exceptions import (
 )
 from pdf_parser.domain.mapping.cv_profile_mapper import CVProfileMapper
 from pdf_parser.domain.processing.output_processor import OutputProcessor
+from pdf_parser.domain.processing.profile_normalizer import ProfileNormalizer
 from pdf_parser.domain.processing.prompt_builder import PromptBuilder
 from pdf_parser.domain.processing.text_processor import TextProcessor
-from pdf_parser.domain.validation.resume_validator import ResumeValidator
+from pdf_parser.domain.validation.resume_validator import ResumeValidator, ValidationResult
 from pdf_parser.ports.outbound.document_extractor_port import IDocumentExtractorPort
 from pdf_parser.ports.outbound.llm_generator_port import (
     ChatMessage,
@@ -37,6 +38,7 @@ from pdf_parser.ports.outbound.llm_generator_port import (
     ILLMGeneratorPort,
 )
 from pdf_parser.ports.outbound.prompt_repository_port import IPromptRepositoryPort
+from pdf_parser.ports.outbound.taxonomy_repository_port import ITaxonomyRepositoryPort
 
 ErrorHandlingPolicy = Literal["raise", "skip"]
 
@@ -116,10 +118,12 @@ class CVParsingService(ICVParsingService):
         *,
         prompt_repository: IPromptRepositoryPort | None = None,
         prompt_builder: PromptBuilder | None = None,
-        prompt_version: str = "v2",
+        prompt_version: str = "v3",
         text_processor: TextProcessor | None = None,
         output_processor: OutputProcessor | None = None,
         validator: ResumeValidator | None = None,
+        profile_normalizer: ProfileNormalizer | None = None,
+        taxonomy_repository: ITaxonomyRepositoryPort | None = None,
         mapper: CVProfileMapper | None = None,
         retry_cap: int = 1,
         max_input_chars: int | None = 50_000,
@@ -135,12 +139,22 @@ class CVParsingService(ICVParsingService):
             instructions = prompt_repository.load_instructions(prompt_version)
             prompt_builder = PromptBuilder(instructions, version=prompt_version)
 
+        if profile_normalizer is None:
+            if taxonomy_repository is not None:
+                profile_normalizer = ProfileNormalizer(
+                    skill_taxonomy=taxonomy_repository.load_skill_taxonomy(),
+                    university_taxonomy=taxonomy_repository.load_university_taxonomy(),
+                )
+            else:
+                profile_normalizer = ProfileNormalizer()
+
         self._generator = generator
         self._extractor = document_extractor
         self._prompt_builder = prompt_builder
         self._text_processor = text_processor or TextProcessor()
         self._output_processor = output_processor or OutputProcessor()
         self._validator = validator or ResumeValidator()
+        self._profile_normalizer = profile_normalizer
         self._mapper = mapper or CVProfileMapper()
         self._retry_cap = retry_cap
         self._max_input_chars = max_input_chars
@@ -422,8 +436,26 @@ class CVParsingService(ICVParsingService):
             return (None, None, exc)
 
         resolved_first = first_attempt_status or "valid"
-        result = self._build_parse_result(
+        final_validation, retry_messages = self._apply_normalization_and_language_guard(
             validation=validation,
+            messages=messages,
+            raw_text=generation.raw_text,
+            attempt_count=attempt_count,
+            allow_retry=allow_retry,
+        )
+        if retry_messages is not None:
+            return (
+                None,
+                _RetryBatchItem(
+                    prepared=item,
+                    messages=retry_messages,
+                    first_attempt_status=first_attempt_status or "non_english",
+                ),
+                None,
+            )
+
+        result = self._build_parse_result(
+            validation=final_validation,
             generation=generation,
             extra_warnings=item.extra_warnings,
             cv_id=None,
@@ -433,6 +465,39 @@ class CVParsingService(ICVParsingService):
             first_attempt_status=resolved_first,
         )
         return (result, None, None)
+
+    def _apply_normalization_and_language_guard(
+        self,
+        *,
+        validation: ValidationResult,
+        messages: Sequence[ChatMessage],
+        raw_text: str,
+        attempt_count: int,
+        allow_retry: bool,
+    ) -> tuple[ValidationResult, tuple[ChatMessage, ...] | None]:
+        """Normalize skills/universities and either retry or warn on remaining Vietnamese text."""
+
+        normalized_profile = self._profile_normalizer.normalize(validation.profile)
+        non_english_fields = self._validator.find_non_english_fields(normalized_profile)
+
+        if non_english_fields:
+            can_retry = allow_retry and attempt_count <= self._retry_cap
+            if can_retry:
+                correction_messages = self._prompt_builder.build_correction(
+                    messages,
+                    raw_text,
+                    "NON_ENGLISH_OUTPUT",
+                    non_english_fields=non_english_fields,
+                )
+                return validation, correction_messages
+
+            warnings = (
+                *validation.warnings,
+                f"non_english_detected: {', '.join(non_english_fields)}",
+            )
+            return ValidationResult(profile=normalized_profile, warnings=warnings), None
+
+        return ValidationResult(profile=normalized_profile, warnings=validation.warnings), None
 
     @staticmethod
     def _to_batch_file_error(path: Path, exc: Exception) -> BatchFileError:
@@ -592,11 +657,24 @@ class CVParsingService(ICVParsingService):
                 )
                 raise
 
+            final_validation, retry_messages = self._apply_normalization_and_language_guard(
+                validation=validation,
+                messages=messages,
+                raw_text=generation.raw_text,
+                attempt_count=attempt_count,
+                allow_retry=allow_retry,
+            )
+            if retry_messages is not None:
+                if first_attempt_status is None:
+                    first_attempt_status = "non_english"
+                messages = retry_messages
+                continue
+
             if first_attempt_status is None:
                 first_attempt_status = "valid"
 
             return self._build_parse_result(
-                validation=validation,
+                validation=final_validation,
                 generation=generation,
                 extra_warnings=extra_warnings,
                 cv_id=cv_id,

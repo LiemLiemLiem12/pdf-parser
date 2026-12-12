@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from pdf_parser.domain.entities.resume_profile import ResumeProfile
 from pdf_parser.ports.outbound.llm_generator_port import ChatMessage, MessageRole
 
-DEFAULT_PROMPT_VERSION = "v2"
+DEFAULT_PROMPT_VERSION = "v3"
 
 
 class PromptBuilder:
@@ -48,14 +48,26 @@ class PromptBuilder:
         messages: Sequence[ChatMessage],
         raw_output: str,
         error_code: str,
+        *,
+        non_english_fields: Sequence[str] = (),
     ) -> tuple[ChatMessage, ...]:
         """Add one bounded correction turn while preserving the original prompt."""
 
-        correction = (
-            f"The previous output was rejected with {error_code}. "
-            "Return a corrected single JSON object only in English matching the schema. "
-            "Do not add commentary."
-        )
+        if error_code == "NON_ENGLISH_OUTPUT" and non_english_fields:
+            fields_list = ", ".join(non_english_fields)
+            correction = (
+                "The previous JSON output still contains non-English text in these fields: "
+                f"{fields_list}. "
+                "Translate all of those fields into clear, standard English while keeping "
+                "proper nouns (candidate name, location, company names) intact. "
+                "Return a single valid JSON object matching the schema without commentary."
+            )
+        else:
+            correction = (
+                f"The previous output was rejected with {error_code}. "
+                "Return a corrected single JSON object only in English matching the schema. "
+                "Do not add commentary."
+            )
         return (
             *messages,
             ChatMessage(role=MessageRole.ASSISTANT, content=raw_output),

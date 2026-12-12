@@ -11,6 +11,7 @@ FirstAttemptStatus = Literal[
     "valid",
     "invalid_json",
     "invalid_schema",
+    "non_english",
     "generation_failed",
     "truncated",
 ]

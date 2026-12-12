@@ -1,0 +1,226 @@
+[
+  {
+    "code": "UIT",
+    "name_en": "University of Information Technology - VNUHCM",
+    "name_vi": [
+      "Trường Đại học Công nghệ Thông tin - ĐHQG TP.HCM",
+      "Đại học Công nghệ Thông tin - ĐHQG TP.HCM",
+      "Đại học Công nghệ Thông tin TP.HCM",
+      "Đại học Công nghệ Thông tin"
+    ],
+    "abbreviations": ["UIT", "VNUHCM-UIT", "ĐH CNTT"],
+    "aliases": ["University of Information Technology"]
+  },
+  {
+    "code": "HCMUT",
+    "name_en": "Ho Chi Minh City University of Technology - VNUHCM",
+    "name_vi": [
+      "Trường Đại học Bách khoa - ĐHQG TP.HCM",
+      "Đại học Bách khoa TP.HCM",
+      "Đại học Bách khoa Thành phố Hồ Chí Minh"
+    ],
+    "abbreviations": ["HCMUT", "VNUHCM-HCMUT", "BKU", "ĐH Bách Khoa TP.HCM"],
+    "aliases": ["Ho Chi Minh City University of Technology"]
+  },
+  {
+    "code": "HCMUS",
+    "name_en": "University of Science - VNUHCM",
+    "name_vi": [
+      "Trường Đại học Khoa học Tự nhiên - ĐHQG TP.HCM",
+      "Đại học Khoa học Tự nhiên TP.HCM",
+      "Đại học Khoa học Tự nhiên"
+    ],
+    "abbreviations": ["HCMUS", "VNUHCM-US", "ĐH KHTN"],
+    "aliases": ["Ho Chi Minh City University of Science", "University of Science"]
+  },
+  {
+    "code": "UEL",
+    "name_en": "University of Economics and Law - VNUHCM",
+    "name_vi": [
+      "Trường Đại học Kinh tế - Luật - ĐHQG TP.HCM",
+      "Đại học Kinh tế - Luật"
+    ],
+    "abbreviations": ["UEL", "VNUHCM-UEL", "ĐH KTL"],
+    "aliases": ["University of Economics and Law"]
+  },
+  {
+    "code": "USSH_HCM",
+    "name_en": "University of Social Sciences and Humanities - VNUHCM",
+    "name_vi": [
+      "Trường Đại học Khoa học Xã hội và Nhân văn - ĐHQG TP.HCM",
+      "Đại học Khoa học Xã hội và Nhân văn TP.HCM"
+    ],
+    "abbreviations": ["USSH", "HCMUSSH", "ĐH KHXH&NV"],
+    "aliases": ["University of Social Sciences and Humanities"]
+  },
+  {
+    "code": "UEH",
+    "name_en": "University of Economics Ho Chi Minh City",
+    "name_vi": [
+      "Đại học Kinh tế TP.HCM",
+      "Trường Đại học Kinh tế Thành phố Hồ Chí Minh",
+      "Đại học Kinh tế Thành phố Hồ Chí Minh"
+    ],
+    "abbreviations": ["UEH", "ĐH Kinh tế TP.HCM"],
+    "aliases": ["UEH University"]
+  },
+  {
+    "code": "FTU",
+    "name_en": "Foreign Trade University",
+    "name_vi": [
+      "Trường Đại học Ngoại thương",
+      "Đại học Ngoại thương"
+    ],
+    "abbreviations": ["FTU", "FTU2", "ĐH Ngoại thương"],
+    "aliases": []
+  },
+  {
+    "code": "NEU",
+    "name_en": "National Economics University",
+    "name_vi": [
+      "Trường Đại học Kinh tế Quốc dân",
+      "Đại học Kinh tế Quốc dân"
+    ],
+    "abbreviations": ["NEU", "ĐH KTQD"],
+    "aliases": []
+  },
+  {
+    "code": "HUST",
+    "name_en": "Hanoi University of Science and Technology",
+    "name_vi": [
+      "Đại học Bách khoa Hà Nội",
+      "Trường Đại học Bách khoa Hà Nội"
+    ],
+    "abbreviations": ["HUST", "ĐH Bách khoa Hà Nội", "ĐHBKHN"],
+    "aliases": []
+  },
+  {
+    "code": "UET",
+    "name_en": "University of Engineering and Technology - VNU",
+    "name_vi": [
+      "Trường Đại học Công nghệ - ĐHQG Hà Nội",
+      "Đại học Công nghệ - ĐHQGHN"
+    ],
+    "abbreviations": ["VNU-UET", "UET"],
+    "aliases": ["University of Engineering and Technology"]
+  },
+  {
+    "code": "PTIT",
+    "name_en": "Posts and Telecommunications Institute of Technology",
+    "name_vi": [
+      "Học viện Công nghệ Bưu chính Viễn thông"
+    ],
+    "abbreviations": ["PTIT", "HV CNBCVT"],
+    "aliases": []
+  },
+  {
+    "code": "TDTU",
+    "name_en": "Ton Duc Thang University",
+    "name_vi": [
+      "Trường Đại học Tôn Đức Thắng",
+      "Đại học Tôn Đức Thắng"
+    ],
+    "abbreviations": ["TDTU", "ĐH Tôn Đức Thắng"],
+    "aliases": []
+  },
+  {
+    "code": "FPT",
+    "name_en": "FPT University",
+    "name_vi": [
+      "Trường Đại học FPT",
+      "Đại học FPT"
+    ],
+    "abbreviations": ["FPTU", "ĐH FPT"],
+    "aliases": []
+  },
+  {
+    "code": "RMIT",
+    "name_en": "RMIT University Vietnam",
+    "name_vi": [
+      "Đại học RMIT Việt Nam",
+      "Trường Đại học RMIT"
+    ],
+    "abbreviations": ["RMIT", "RMIT Vietnam"],
+    "aliases": ["RMIT University"]
+  },
+  {
+    "code": "VLU",
+    "name_en": "Van Lang University",
+    "name_vi": [
+      "Trường Đại học Văn Lang",
+      "Đại học Văn Lang"
+    ],
+    "abbreviations": ["VLU", "ĐH Văn Lang"],
+    "aliases": []
+  },
+  {
+    "code": "HUTECH",
+    "name_en": "Ho Chi Minh City University of Technology (HUTECH)",
+    "name_vi": [
+      "Trường Đại học Công nghệ TP.HCM",
+      "Đại học Công nghệ TP.HCM"
+    ],
+    "abbreviations": ["HUTECH"],
+    "aliases": []
+  },
+  {
+    "code": "HUB",
+    "name_en": "Ho Chi Minh University of Banking",
+    "name_vi": [
+      "Trường Đại học Ngân hàng TP.HCM",
+      "Đại học Ngân hàng TP.HCM"
+    ],
+    "abbreviations": ["HUB", "BUH", "ĐH Ngân hàng"],
+    "aliases": ["Banking University of Ho Chi Minh City"]
+  },
+  {
+    "code": "SGU",
+    "name_en": "Saigon University",
+    "name_vi": [
+      "Trường Đại học Sài Gòn",
+      "Đại học Sài Gòn"
+    ],
+    "abbreviations": ["SGU", "ĐH Sài Gòn"],
+    "aliases": []
+  },
+  {
+    "code": "HCMUE",
+    "name_en": "Ho Chi Minh City University of Education",
+    "name_vi": [
+      "Trường Đại học Sư phạm TP.HCM",
+      "Đại học Sư phạm Thành phố Hồ Chí Minh"
+    ],
+    "abbreviations": ["HCMUE", "ĐH Sư phạm TP.HCM"],
+    "aliases": []
+  },
+  {
+    "code": "IUH",
+    "name_en": "Industrial University of Ho Chi Minh City",
+    "name_vi": [
+      "Trường Đại học Công nghiệp TP.HCM",
+      "Đại học Công nghiệp TP.HCM"
+    ],
+    "abbreviations": ["IUH", "ĐH Công nghiệp TP.HCM"],
+    "aliases": []
+  },
+  {
+    "code": "CTU",
+    "name_en": "Can Tho University",
+    "name_vi": [
+      "Trường Đại học Cần Thơ",
+      "Đại học Cần Thơ"
+    ],
+    "abbreviations": ["CTU", "ĐH Cần Thơ"],
+    "aliases": []
+  },
+  {
+    "code": "DUT",
+    "name_en": "Da Nang University of Science and Technology",
+    "name_vi": [
+      "Trường Đại học Bách khoa - Đại học Đà Nẵng",
+      "Đại học Bách khoa Đà Nẵng"
+    ],
+    "abbreviations": ["DUT", "ĐH Bách khoa Đà Nẵng"],
+    "aliases": []
+  }
+]

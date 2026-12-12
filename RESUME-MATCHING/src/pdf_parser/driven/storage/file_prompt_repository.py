@@ -13,7 +13,7 @@ class FilePromptRepository(IPromptRepositoryPort):
     def __init__(self, prompts_dir: Path = DEFAULT_PROMPTS_DIR) -> None:
         self._prompts_dir = prompts_dir
 
-    def load_instructions(self, version: str = "v2") -> str:
+    def load_instructions(self, version: str = "v3") -> str:
         path = self._prompts_dir / f"resume_extraction_{version}.txt"
         if not path.exists():
             raise FileNotFoundError(f"Prompt template not found: {path}")

@@ -17,10 +17,16 @@ from pdf_parser.driven.storage.file_prompt_repository import (
     DEFAULT_PROMPTS_DIR,
     FilePromptRepository,
 )
+from pdf_parser.driven.storage.json_taxonomy_repository import (
+    DEFAULT_SKILL_TAXONOMY_PATH,
+    DEFAULT_UNIVERSITY_TAXONOMY_PATH,
+    JsonParserTaxonomyRepository,
+)
 from pdf_parser.ports.inbound.parsing_service import CVParsingService, ICVParsingService
 from pdf_parser.ports.outbound.document_extractor_port import IDocumentExtractorPort
 from pdf_parser.ports.outbound.llm_generator_port import ILLMGeneratorPort
 from pdf_parser.ports.outbound.prompt_repository_port import IPromptRepositoryPort
+from pdf_parser.ports.outbound.taxonomy_repository_port import ITaxonomyRepositoryPort
 
 DEFAULT_PARSER_CONFIG_PATH = PROJECT_ROOT / "configs" / "parser.toml"
 InferenceMode = Literal["mock", "transformers"]
@@ -46,8 +52,10 @@ class ParserSettings:
     max_decompressed_size_bytes: int = 50 * 1024 * 1024
     batch_concurrency: int = 1
 
-    prompt_version: str = "v2"
+    prompt_version: str = "v3"
     prompts_dir: Path = DEFAULT_PROMPTS_DIR
+    skill_taxonomy_path: Path = DEFAULT_SKILL_TAXONOMY_PATH
+    university_taxonomy_path: Path = DEFAULT_UNIVERSITY_TAXONOMY_PATH
 
     def __post_init__(self) -> None:
         if self.inference_mode == "mock":
@@ -73,6 +81,7 @@ class ParserSettings:
         inf_cfg = raw.get("inference", {})
         lim_cfg = raw.get("limits", {})
         prm_cfg = raw.get("prompts", {})
+        tax_cfg = raw.get("taxonomy", {})
 
         mode_raw = os.getenv("PDF_PARSER_MODE", str(inf_cfg.get("mode", "mock")))
         if mode_raw not in ("mock", "transformers"):
@@ -98,6 +107,19 @@ class ParserSettings:
             else int(lim_cfg.get("batch_concurrency", 1))
         )
 
+        raw_skill_tax = tax_cfg.get("skill_taxonomy_path")
+        skill_taxonomy_path = (
+            (PROJECT_ROOT / raw_skill_tax).resolve()
+            if raw_skill_tax and not Path(raw_skill_tax).is_absolute()
+            else (Path(raw_skill_tax) if raw_skill_tax else DEFAULT_SKILL_TAXONOMY_PATH)
+        )
+        raw_univ_tax = tax_cfg.get("university_taxonomy_path")
+        university_taxonomy_path = (
+            (PROJECT_ROOT / raw_univ_tax).resolve()
+            if raw_univ_tax and not Path(raw_univ_tax).is_absolute()
+            else (Path(raw_univ_tax) if raw_univ_tax else DEFAULT_UNIVERSITY_TAXONOMY_PATH)
+        )
+
         return cls(
             inference_mode=mode_raw,  # type: ignore[arg-type]
             model_alias=model_alias,
@@ -115,7 +137,9 @@ class ParserSettings:
                 lim_cfg.get("max_decompressed_size_bytes", 50 * 1024 * 1024)
             ),
             batch_concurrency=batch_concurrency,
-            prompt_version=str(prm_cfg.get("version", "v2")),
+            prompt_version=str(prm_cfg.get("version", "v3")),
+            skill_taxonomy_path=skill_taxonomy_path,
+            university_taxonomy_path=university_taxonomy_path,
         )
 
 
@@ -128,6 +152,7 @@ class ParserContainer:
         self._generator: ILLMGeneratorPort | None = None
         self._extractor: IDocumentExtractorPort | None = None
         self._prompt_repo: IPromptRepositoryPort | None = None
+        self._taxonomy_repo: ITaxonomyRepositoryPort | None = None
         self._parsing_service: ICVParsingService | None = None
 
     @property
@@ -146,6 +171,15 @@ class ParserContainer:
         if self._prompt_repo is None:
             self._prompt_repo = FilePromptRepository(self.settings.prompts_dir)
         return self._prompt_repo
+
+    @property
+    def taxonomy_repository(self) -> ITaxonomyRepositoryPort:
+        if self._taxonomy_repo is None:
+            self._taxonomy_repo = JsonParserTaxonomyRepository(
+                skill_taxonomy_path=self.settings.skill_taxonomy_path,
+                university_taxonomy_path=self.settings.university_taxonomy_path,
+            )
+        return self._taxonomy_repo
 
     @property
     def generator(self) -> ILLMGeneratorPort:
@@ -177,6 +211,7 @@ class ParserContainer:
                 document_extractor=self.document_extractor,
                 prompt_repository=self.prompt_repository,
                 prompt_version=self.settings.prompt_version,
+                taxonomy_repository=self.taxonomy_repository,
                 retry_cap=self.settings.retry_cap,
                 max_input_chars=self.settings.input_max_chars,
                 default_batch_concurrency=self.settings.batch_concurrency,

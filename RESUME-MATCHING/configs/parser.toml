@@ -19,4 +19,8 @@ max_decompressed_size_bytes = 52428800 # 50 MB
 batch_concurrency = 1
 
 [prompts]
-version = "v2"
+version = "v3"
+
+[taxonomy]
+skill_taxonomy_path = "data/skill_taxonomy.json"
+university_taxonomy_path = "data/university_taxonomy.json"
