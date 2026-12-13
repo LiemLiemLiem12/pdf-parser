@@ -138,7 +138,7 @@ class PyMuPdfDocxExtractor(IDocumentExtractorPort):
         suffix = Path(filename or "").suffix.lower()
         media_type = (content_type or "").split(";", maxsplit=1)[0].strip().lower()
 
-        if file_bytes.startswith(b"%PDF-"):
+        if file_bytes.lstrip(b" \t\r\n\x00").startswith(b"%PDF-"):
             if suffix and suffix != ".pdf":
                 raise InvalidDocumentError("The filename does not match the PDF content")
             if media_type and media_type not in _PDF_CONTENT_TYPES | {"application/octet-stream"}:

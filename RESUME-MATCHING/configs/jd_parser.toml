@@ -1,0 +1,34 @@
+# Cấu hình trung tâm cho Markdown/HTML JD Parser
+
+[inference]
+# "mock" (CPU/test), "transformers" (GPU với Qwen2.5 + bitsandbytes), hoặc "vllm" (GPU tốc độ cao)
+mode = "mock"
+model_alias = "mock"          # vllm: "qwen7b-awq" | transformers: "qwen7b" | mock: "mock"
+model_revision = "main"
+quantization = "none"         # vllm: "awq" | transformers: "nf4-4bit" | mock: "none"
+models_config_path = "configs/models.yaml"
+# Tùy chọn riêng cho mode = "vllm" (bị bỏ qua khi dùng transformers/mock):
+gpu_memory_utilization = 0.75
+max_num_batched_tokens = 2048
+enable_prefix_caching = true
+use_guided_json = true
+enforce_eager = true
+dtype = "float16"
+
+[limits]
+input_max_chars = 50000
+context_window_tokens = 8192
+max_new_tokens = 1280
+retry_cap = 1
+max_file_size_bytes = 5242880          # 5 MB
+batch_concurrency = 1
+
+[prompts]
+version = "v1"
+
+[taxonomy]
+skill_taxonomy_path = "data/skill_taxonomy.json"
+
+[logging]
+level = "INFO"
+format = "text"                        # "text" | "json"

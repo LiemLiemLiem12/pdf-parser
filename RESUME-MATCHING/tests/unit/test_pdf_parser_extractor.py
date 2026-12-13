@@ -64,6 +64,11 @@ def test_pymupdf_extractor_rejects_corrupt_and_over_page_limit_pdfs() -> None:
     with pytest.raises(DocumentLimitError):
         extractor.extract(two_pages, filename="two_pages.pdf")
 
+    leading_newline_pdf = b"\n" + _make_pdf_bytes("TopCV Resume")
+    extracted_newline = extractor.extract(leading_newline_pdf, filename="topcv.pdf")
+    assert extracted_newline.format == "pdf"
+    assert "TopCV Resume" in extracted_newline.text
+
 
 def test_parser_settings_from_toml_uses_expanded_context_defaults(tmp_path) -> None:
     cfg = tmp_path / "parser.toml"

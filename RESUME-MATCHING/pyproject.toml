@@ -37,6 +37,7 @@ dev = [
 [project.scripts]
 matching-engine = "matching_engine.driving.cli.commands:main"
 pdf-parser = "pdf_parser.driving.cli.commands:main"
+jd-parser = "jd_parser.driving.cli.commands:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
