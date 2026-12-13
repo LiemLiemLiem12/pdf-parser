@@ -5,6 +5,10 @@
       "model_id": "Qwen/Qwen2.5-7B-Instruct",
       "quantizations": ["nf4-4bit"]
     },
+    "qwen7b-awq": {
+      "model_id": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+      "quantizations": ["awq"]
+    },
     "qwen14b": {
       "model_id": "Qwen/Qwen2.5-14B-Instruct",
       "quantizations": ["nf4-4bit"]

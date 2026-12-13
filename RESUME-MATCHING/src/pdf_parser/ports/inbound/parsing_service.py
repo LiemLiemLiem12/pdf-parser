@@ -513,28 +513,19 @@ class CVParsingService(ICVParsingService):
         attempt_count: int,
         allow_retry: bool,
     ) -> tuple[ValidationResult, tuple[ChatMessage, ...] | None]:
-        """Normalize skills/universities and either retry or warn on remaining Vietnamese text."""
+        """Normalize skills/universities and warn on remaining Vietnamese text without retrying."""
 
+        del messages, raw_text, allow_retry
         normalized_profile = self._profile_normalizer.normalize(validation.profile)
         non_english_fields = self._validator.find_non_english_fields(normalized_profile)
 
         if non_english_fields:
-            can_retry = allow_retry and attempt_count <= self._retry_cap
             self._logger.warning(
                 "non_english_output_detected",
                 attempt_count=attempt_count,
                 non_english_fields=list(non_english_fields),
-                will_retry=can_retry,
+                will_retry=False,
             )
-            if can_retry:
-                correction_messages = self._prompt_builder.build_correction(
-                    messages,
-                    raw_text,
-                    "NON_ENGLISH_OUTPUT",
-                    non_english_fields=non_english_fields,
-                )
-                return validation, correction_messages
-
             warnings = (
                 *validation.warnings,
                 f"non_english_detected: {', '.join(non_english_fields)}",

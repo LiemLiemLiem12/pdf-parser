@@ -78,7 +78,7 @@ class EngineSettings:
     nice_to_have_share: float = 0.15
     rerank_blend_weight: float = 0.35
 
-    min_experience_penalty_floor: float = 0.30
+    min_experience_penalty_floor: float = 0.50
     education_mismatch_penalty: float = 0.90
     missing_education_penalty: float = 0.95
 
@@ -142,7 +142,7 @@ class EngineSettings:
             nice_to_have_share=float(weights_cfg.get("nice_to_have_share", 0.15)),
             rerank_blend_weight=float(weights_cfg.get("rerank_blend_weight", 0.35)),
             min_experience_penalty_floor=float(
-                constraints_cfg.get("min_experience_penalty_floor", 0.30)
+                constraints_cfg.get("min_experience_penalty_floor", 0.50)
             ),
             education_mismatch_penalty=float(
                 constraints_cfg.get("education_mismatch_penalty", 0.90)

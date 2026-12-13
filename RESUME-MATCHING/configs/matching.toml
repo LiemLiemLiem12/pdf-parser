@@ -24,7 +24,7 @@ rerank_blend_weight = 0.35
 
 [constraints]
 # Ngưỡng sàn hệ số phạt khi thiếu năm kinh nghiệm hoặc sai lệch bằng cấp
-min_experience_penalty_floor = 0.30
+min_experience_penalty_floor = 0.50
 education_mismatch_penalty = 0.90
 missing_education_penalty = 0.95
 

@@ -10,9 +10,14 @@ from typing import Literal
 
 from pdf_parser.driven.extractors.pymupdf_docx_extractor import PyMuPdfDocxExtractor
 from pdf_parser.driven.llm.mock_llm_adapter import MockLLMAdapter
-from pdf_parser.driven.llm.model_config import DEFAULT_MODEL_CONFIG_PATH, PROJECT_ROOT
+from pdf_parser.driven.llm.model_config import (
+    DEFAULT_MODEL_CONFIG_PATH,
+    PROJECT_ROOT,
+    resolve_model_config,
+)
 from pdf_parser.driven.llm.model_manager import ModelManager
 from pdf_parser.driven.llm.transformers_llm_adapter import TransformersLLMAdapter
+from pdf_parser.driven.llm.vllm_llm_adapter import VLLMLLMAdapter
 from pdf_parser.driven.logging.stdlib_logger_adapter import LogFormat, StdlibLoggerAdapter
 from pdf_parser.driven.storage.file_prompt_repository import (
     DEFAULT_PROMPTS_DIR,
@@ -31,7 +36,7 @@ from pdf_parser.ports.outbound.prompt_repository_port import IPromptRepositoryPo
 from pdf_parser.ports.outbound.taxonomy_repository_port import ITaxonomyRepositoryPort
 
 DEFAULT_PARSER_CONFIG_PATH = PROJECT_ROOT / "configs" / "parser.toml"
-InferenceMode = Literal["mock", "transformers"]
+InferenceMode = Literal["mock", "transformers", "vllm"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +49,10 @@ class ParserSettings:
     model_revision: str = "main"
     quantization: str = "none"
     models_config_path: Path = DEFAULT_MODEL_CONFIG_PATH
+    vllm_gpu_memory_utilization: float = 0.88
+    vllm_enable_prefix_caching: bool = True
+    vllm_use_guided_json: bool = True
+    vllm_dtype: str = "float16"
 
     input_max_chars: int = 50_000
     context_window_tokens: int = 16_384
@@ -93,7 +102,7 @@ class ParserSettings:
         log_cfg = raw.get("logging", {})
 
         mode_raw = os.getenv("PDF_PARSER_MODE", str(inf_cfg.get("mode", "mock")))
-        if mode_raw not in ("mock", "transformers"):
+        if mode_raw not in ("mock", "transformers", "vllm"):
             raise ValueError(f"Unsupported inference mode: {mode_raw!r}")
 
         model_alias = os.getenv("PDF_PARSER_MODEL_ALIAS", str(inf_cfg.get("model_alias", "mock")))
@@ -136,6 +145,10 @@ class ParserSettings:
             model_revision=str(inf_cfg.get("model_revision", "main")),
             quantization=quantization,
             models_config_path=models_cfg_path,
+            vllm_gpu_memory_utilization=float(inf_cfg.get("gpu_memory_utilization", 0.88)),
+            vllm_enable_prefix_caching=bool(inf_cfg.get("enable_prefix_caching", True)),
+            vllm_use_guided_json=bool(inf_cfg.get("use_guided_json", True)),
+            vllm_dtype=str(inf_cfg.get("dtype", "float16")),
             input_max_chars=int(lim_cfg.get("input_max_chars", 50_000)),
             context_window_tokens=int(lim_cfg.get("context_window_tokens", 16_384)),
             max_new_tokens=int(lim_cfg.get("max_new_tokens", 2_048)),
@@ -216,6 +229,25 @@ class ParserContainer:
         if self._generator is None:
             if self.settings.inference_mode == "mock":
                 self._generator = MockLLMAdapter()
+            elif self.settings.inference_mode == "vllm":
+                resolved = resolve_model_config(
+                    self.settings.model_alias,
+                    self.settings.quantization,
+                    model_id_override=self.settings.model_id,
+                    config_path=self.settings.models_config_path,
+                )
+                self._generator = VLLMLLMAdapter(
+                    model_id=resolved.model_id,
+                    quantization=resolved.quantization,
+                    revision=self.settings.model_revision,
+                    context_window_tokens=self.settings.context_window_tokens,
+                    max_new_tokens=self.settings.max_new_tokens,
+                    gpu_memory_utilization=self.settings.vllm_gpu_memory_utilization,
+                    enable_prefix_caching=self.settings.vllm_enable_prefix_caching,
+                    use_guided_json=self.settings.vllm_use_guided_json,
+                    dtype=self.settings.vllm_dtype,
+                    logger=self.logger.with_context(component="vllm_adapter"),
+                )
             else:
                 if self._model_manager is None:
                     self._model_manager = ModelManager(
@@ -254,5 +286,9 @@ class ParserContainer:
         if self._model_manager is not None:
             self._model_manager.close()
             self._model_manager = None
+        if self._generator is not None:
+            close_fn = getattr(self._generator, "close", None)
+            if callable(close_fn):
+                close_fn()
         self._generator = None
         self._parsing_service = None

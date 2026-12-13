@@ -10,6 +10,47 @@ from pdf_parser.ports.outbound.llm_generator_port import ChatMessage, MessageRol
 
 DEFAULT_PROMPT_VERSION = "v3"
 
+_COMPACT_RESUME_PROFILE_SCHEMA = json.dumps(
+    {
+        "personal_info": {
+            "full_name": "string|null",
+            "email": "string|null",
+            "phone": "string|null",
+            "location": "string|null",
+        },
+        "summary": "string|null",
+        "work_experience": [
+            {
+                "company": "string|null",
+                "job_title": "string|null",
+                "start_date": "string|null",
+                "end_date": "string|null",
+                "description": ["string"],
+            }
+        ],
+        "education": [
+            {
+                "institution": "string|null",
+                "degree": "string|null",
+                "major": "string|null",
+                "graduation_year": "string|null",
+            }
+        ],
+        "skills": ["string"],
+        "certifications": ["string"],
+        "languages": ["string"],
+        "matching_profile": {
+            "role_title": "string",
+            "skills": ["string"],
+            "experience_years": 0.0,
+            "education_level": "High School|Associate|Bachelor|Master|PhD|null",
+            "experience_summary": "string",
+        },
+    },
+    ensure_ascii=False,
+    separators=(",", ":"),
+)
+
 
 class PromptBuilder:
     """Build system/user chat messages and bounded correction turns."""
@@ -30,11 +71,15 @@ class PromptBuilder:
         text: str,
         schema: type[BaseModel] = ResumeProfile,
     ) -> tuple[ChatMessage, ...]:
-        schema_json = json.dumps(
-            schema.model_json_schema(),
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
+        schema_json = (
+            _COMPACT_RESUME_PROFILE_SCHEMA
+            if schema is ResumeProfile
+            else json.dumps(
+                schema.model_json_schema(),
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            )
         )
         system_content = f"{self._instructions}\n\nJSON Schema:\n{schema_json}"
         user_content = f"RESUME_TEXT_BEGIN\n{text}\nRESUME_TEXT_END"

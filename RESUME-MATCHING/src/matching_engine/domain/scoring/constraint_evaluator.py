@@ -65,7 +65,7 @@ class ConstraintEvaluator:
 
     def __init__(
         self,
-        min_experience_penalty_floor: float = 0.30,
+        min_experience_penalty_floor: float = 0.50,
         education_mismatch_penalty: float = 0.90,
         missing_education_penalty: float = 0.95,
     ) -> None:

@@ -130,6 +130,48 @@ class DomainCoreTests(unittest.TestCase):
         )
         self.assertGreater(detail.total_score, 0.90)
 
+    def test_hybrid_scorer_relevant_intern_outranks_unrelated_experienced_cv(self) -> None:
+        scorer = HybridScorer()
+        jd = self.normalizer.normalize_jd(
+            JobDescription(
+                jd_id="JD_IT_001",
+                role_title="Senior Backend & Data Engineer (Python)",
+                must_have_skills=("Python", "SQL", "PostgreSQL", "Docker", "FastAPI"),
+                nice_to_have_skills=("Redis", "Kubernetes", "AWS"),
+                min_experience_years=3.0,
+                education_level="Bachelor",
+            )
+        )
+        intern_cv = self.normalizer.normalize_cv(
+            CVProfile(
+                cv_id="CV_TranThanhLiem",
+                role_title="Software Engineer Intern",
+                skills=("Python", "PostgreSQL", "Docker", "Redis", "AWS"),
+                experience_years=0.0,
+                education_level="Bachelor",
+            )
+        )
+        unrelated_cv = self.normalizer.normalize_cv(
+            CVProfile(
+                cv_id="CV_ScienceTeacher",
+                role_title="Science Teacher",
+                skills=("Lesson Planning", "Classroom Management"),
+                experience_years=4.0,
+                education_level="Bachelor",
+            )
+        )
+
+        # Simulate BGE-M3 dense vectors: ~0.75 similarity for IT intern, ~0.45 baseline for unrelated
+        jd_vec = MultiVector.from_sequences([1.0, 0.0], [1.0, 0.0], [1.0, 0.0])
+        intern_vec = MultiVector.from_sequences([0.75, 0.6614], [0.75, 0.6614], [0.75, 0.6614])
+        unrelated_vec = MultiVector.from_sequences([0.45, 0.8930], [0.45, 0.8930], [0.45, 0.8930])
+
+        intern_score = scorer.score_candidate(jd=jd, jd_vectors=jd_vec, cv=intern_cv, cv_vectors=intern_vec)
+        unrelated_score = scorer.score_candidate(jd=jd, jd_vectors=jd_vec, cv=unrelated_cv, cv_vectors=unrelated_vec)
+
+        self.assertGreater(intern_score.total_score, unrelated_score.total_score)
+        self.assertEqual(unrelated_score.explanation.matched_must_have_skills, ())
+
     def test_ranking_metrics_ndcg_mrr_recall(self) -> None:
         grades = {"CV_A": 3, "CV_B": 2, "CV_C": 1, "CV_D": 0}
         ideal_order = ["CV_A", "CV_B", "CV_C", "CV_D"]

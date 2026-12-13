@@ -114,6 +114,12 @@ class HybridScorer:
             + self._weights.experience * experience_score
             + self._weights.role * role_score
         )
+        if jd.must_have_skills:
+            must_ratio = len(matched_must) / len(jd.must_have_skills)
+            # Gate candidates lacking must-have skills so non-zero embedding baselines
+            # on unrelated domains cannot outrank domain-relevant candidates.
+            must_gate = 0.25 + 0.75 * must_ratio
+            weighted_sum *= must_gate
 
         if rerank_score is not None:
             clamped_rerank = max(0.0, min(1.0, rerank_score))

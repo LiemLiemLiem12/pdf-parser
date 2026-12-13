@@ -272,55 +272,26 @@ def test_parsing_service_normalizes_known_vi_skills_and_university_without_retry
     assert result.data.education[0].institution == "University of Information Technology - VNUHCM"
 
 
-def test_parsing_service_retries_on_non_english_and_warns_if_still_present() -> None:
+def test_parsing_service_warns_on_non_english_without_retry() -> None:
     vi_payload = json.loads(json.dumps(_VALID_PROFILE_V2))
     vi_payload["skills"] = ["Python", "Quản trị rủi ro đặc thù"]
     vi_payload["matching_profile"]["skills"] = ["Python", "Quản trị rủi ro đặc thù"]
 
-    # Case 1: attempt 1 has Vietnamese -> retry succeeds with English
-    gen_retry_ok = SequenceLLMGenerator(
+    gen_vi = SequenceLLMGenerator(
         [
-            GenerationResult(
-                raw_text=json.dumps(vi_payload, ensure_ascii=False),
-                completion_status=CompletionStatus.COMPLETED,
-            ),
-            GenerationResult(
-                raw_text=json.dumps(_VALID_PROFILE_V2, ensure_ascii=False),
-                completion_status=CompletionStatus.COMPLETED,
-            ),
-        ]
-    )
-    service_ok = CVParsingService(
-        generator=gen_retry_ok,
-        document_extractor=FakeDocumentExtractor(),
-        prompt_repository=FilePromptRepository(),
-        retry_cap=1,
-    )
-    res_ok = service_ok.parse_text("CV Tiếng Việt", cv_id="CV_RETRY_OK")
-    assert res_ok.metadata.attempt_count == 2
-    assert res_ok.metadata.first_attempt_status == "non_english"
-    assert res_ok.metadata.warnings == []
-
-    # Case 2: attempt 1 & attempt 2 still have Vietnamese -> succeeds with metadata warning
-    gen_still_vi = SequenceLLMGenerator(
-        [
-            GenerationResult(
-                raw_text=json.dumps(vi_payload, ensure_ascii=False),
-                completion_status=CompletionStatus.COMPLETED,
-            ),
             GenerationResult(
                 raw_text=json.dumps(vi_payload, ensure_ascii=False),
                 completion_status=CompletionStatus.COMPLETED,
             ),
         ]
     )
-    service_warn = CVParsingService(
-        generator=gen_still_vi,
+    service = CVParsingService(
+        generator=gen_vi,
         document_extractor=FakeDocumentExtractor(),
         prompt_repository=FilePromptRepository(),
         retry_cap=1,
     )
-    res_warn = service_warn.parse_text("CV Tiếng Việt", cv_id="CV_WARN")
-    assert res_warn.metadata.attempt_count == 2
-    assert res_warn.metadata.first_attempt_status == "non_english"
+    res_warn = service.parse_text("CV Tiếng Việt", cv_id="CV_WARN")
+    assert res_warn.metadata.attempt_count == 1
+    assert res_warn.metadata.first_attempt_status == "valid"
     assert any("non_english_detected:" in w for w in res_warn.metadata.warnings)
