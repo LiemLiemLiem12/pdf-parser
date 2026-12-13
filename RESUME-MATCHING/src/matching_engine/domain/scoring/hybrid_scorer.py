@@ -71,6 +71,16 @@ class HybridScorer:
     def weights(self) -> SearchWeights:
         return self._weights
 
+    def with_weights(self, weights: SearchWeights) -> "HybridScorer":
+        """Return a new HybridScorer using custom SearchWeights while keeping other settings."""
+        return HybridScorer(
+            weights=weights,
+            constraint_evaluator=self._constraint_evaluator,
+            skill_exact_weight=self._skill_exact_weight,
+            nice_to_have_share=self._nice_share,
+            rerank_blend_weight=self._rerank_blend_weight,
+        )
+
     def score_candidate(
         self,
         jd: JobDescription,

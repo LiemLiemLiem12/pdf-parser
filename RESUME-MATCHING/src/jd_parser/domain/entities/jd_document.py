@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-JDDocumentFormat = Literal["md", "html"]
+JDDocumentFormat = Literal["md", "html", "txt", "pdf", "docx"]
 JDInputFormat = Literal["auto", "md", "html"]
 
 

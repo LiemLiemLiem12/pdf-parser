@@ -3,8 +3,11 @@
 from abc import ABC, abstractmethod
 from collections.abc import Set as AbstractSet
 
-from matching_engine.domain.entities.candidate import CandidateRecord, RetrievedCandidate
-
+from matching_engine.domain.entities.candidate import (
+    CandidateRecord,
+    RetrievedCandidate,
+    SearchWeights,
+)
 from matching_engine.domain.entities.job_description import JobDescription
 from matching_engine.domain.entities.match_result import MatchResult
 from matching_engine.domain.normalization.skill_normalizer import SkillNormalizer
@@ -26,6 +29,7 @@ class IMatchingService(ABC):
         coarse_top_n: int = 50,
         use_reranker: bool = False,
         candidate_cv_ids: AbstractSet[str] | None = None,
+        weights_override: SearchWeights | None = None,
     ) -> list[MatchResult]:
         """Execute Two-Stage Retrieval & Hybrid Ranking for a JobDescription."""
 
@@ -66,10 +70,16 @@ class MatchingService(IMatchingService):
         coarse_top_n: int = 50,
         use_reranker: bool = False,
         candidate_cv_ids: AbstractSet[str] | None = None,
+        weights_override: SearchWeights | None = None,
     ) -> list[MatchResult]:
         if top_k <= 0:
             return []
 
+        active_scorer = (
+            self._scorer.with_weights(weights_override)
+            if weights_override is not None
+            else self._scorer
+        )
         normalizer = self._get_normalizer()
         norm_jd = normalizer.normalize_jd(jd)
         jd_vectors = self._encoder.encode_jd(norm_jd)
@@ -88,7 +98,7 @@ class MatchingService(IMatchingService):
                 self._candidate_repo.search_similar(
                     query_vectors=jd_vectors,
                     top_k=pool_limit,
-                    weights=self._scorer.weights,
+                    weights=active_scorer.weights,
                 )
             )
         if not retrieved:
@@ -98,7 +108,7 @@ class MatchingService(IMatchingService):
         prelim_scored = [
             (
                 cand,
-                self._scorer.score_candidate(
+                active_scorer.score_candidate(
                     jd=norm_jd,
                     jd_vectors=jd_vectors,
                     cv=cand.profile,
@@ -125,7 +135,7 @@ class MatchingService(IMatchingService):
                 candidates=[cand.profile for cand, _ in head],
             )
             rescored_head = [
-                self._scorer.score_candidate(
+                active_scorer.score_candidate(
                     jd=norm_jd,
                     jd_vectors=jd_vectors,
                     cv=cand.profile,

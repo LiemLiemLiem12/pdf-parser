@@ -1,6 +1,19 @@
-"""Future FastAPI Driving Adapter package (Phase 2 extension point).
+"""HTTP DTO schemas and error mapper for matching_engine Driving Adapter."""
 
-When exposing HTTP endpoints later, initialize `AppContainer` once inside FastAPI's
-`lifespan` context manager via `matching_engine.container.build_container()` and
-inject `container.indexing_service` / `container.matching_service` into controllers.
-"""
+from matching_engine.driving.api.error_mapper import map_matching_error
+from matching_engine.driving.api.schemas import (
+    MatchExplanationDTO,
+    MatchRequestDTO,
+    MatchResultItemDTO,
+    ScoreBreakdownDTO,
+    SearchWeightsDTO,
+)
+
+__all__ = [
+    "MatchExplanationDTO",
+    "MatchRequestDTO",
+    "MatchResultItemDTO",
+    "ScoreBreakdownDTO",
+    "SearchWeightsDTO",
+    "map_matching_error",
+]

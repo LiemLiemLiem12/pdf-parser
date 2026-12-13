@@ -1,0 +1,329 @@
+"""End-to-end integration tests for the single-port Unified ATS FastAPI Server."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from ats_api.container import UnifiedApiContainer
+from ats_api.main import create_app
+from ats_api.settings import ApiSettings
+from jd_parser.container import JDParserContainer, JDParserSettings
+from matching_engine.container import build_container
+from matching_engine.driven.ml.hashing_encoder_adapter import HashingEncoderAdapter
+from pdf_parser.container import ParserContainer, ParserSettings
+
+
+def _make_pdf_bytes(text: str) -> bytes:
+    import pymupdf
+
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), text)
+    data = doc.tobytes()
+    doc.close()
+    return data
+
+
+def _build_test_client(tmp_path: Path) -> tuple[TestClient, Path]:
+    result_root = tmp_path / "result"
+    taxonomy_path = Path(__file__).resolve().parents[2] / "data" / "skill_taxonomy.json"
+    matching_cfg = tmp_path / "matching.toml"
+    matching_cfg.write_text(
+        f'[ml]\nencoder_backend = "hashing"\nvector_dimension = 64\n\n'
+        f'[storage]\nresult_root = "{result_root.as_posix()}"\n'
+        f'taxonomy_path = "{taxonomy_path.as_posix()}"\n',
+        encoding="utf-8",
+    )
+
+    api_settings = ApiSettings(
+        result_root=result_root,
+        matching_config_path=matching_cfg,
+    )
+    parser_container = ParserContainer(ParserSettings(inference_mode="mock", model_alias="mock"))
+    jd_container = JDParserContainer(JDParserSettings(inference_mode="mock", model_alias="mock"))
+    matching_container = build_container(
+        config_path=matching_cfg,
+        result_root=result_root,
+        encoder_port=HashingEncoderAdapter(dimension=64),
+    )
+    container = UnifiedApiContainer(
+        settings=api_settings,
+        parser_container=parser_container,
+        jd_parser_container=jd_container,
+        matching_container=matching_container,
+    )
+    app = create_app(settings=api_settings, container=container)
+    return TestClient(app), result_root
+
+
+def test_health_and_readiness(tmp_path: Path) -> None:
+    client, _ = _build_test_client(tmp_path)
+    with client:
+        r_health = client.get("/api/v1/health")
+        assert r_health.status_code == 200
+        assert r_health.json()["status"] == "ok"
+        assert "X-Request-ID" in r_health.headers
+
+        r_ready = client.get("/api/v1/health/ready")
+        assert r_ready.status_code == 200
+        ready_body = r_ready.json()
+        assert ready_body["status"] == "ready"
+        assert ready_body["result_root_writable"] is True
+
+
+def test_cv_parser_fails_fast_when_scope_folder_missing(tmp_path: Path) -> None:
+    client, _ = _build_test_client(tmp_path)
+    pdf_bytes = _make_pdf_bytes("Nguyen Van A - Python Backend Intern")
+
+    with client:
+        resp = client.post(
+            "/api/v1/cvs/parse",
+            data={
+                "internship_batch_id": "BATCH_MISSING",
+                "position_id": "POS_MISSING",
+            },
+            files={"file": ("cv_a.pdf", pdf_bytes, "application/pdf")},
+        )
+        assert resp.status_code == 404
+        body = resp.json()
+        assert body["status"] == "error"
+        assert body["error"]["code"] == "SCOPE_NOT_FOUND"
+
+        resp_batch = client.post(
+            "/api/v1/cvs/parse-batch",
+            data={
+                "internship_batch_id": "BATCH_MISSING",
+                "position_id": "POS_MISSING",
+            },
+            files=[("files", ("cv_a.pdf", pdf_bytes, "application/pdf"))],
+        )
+        assert resp_batch.status_code == 404
+        assert resp_batch.json()["error"]["code"] == "SCOPE_NOT_FOUND"
+
+
+def test_jd_parser_formdata_json_get_put_and_preserve_cvs(tmp_path: Path) -> None:
+    client, result_root = _build_test_client(tmp_path)
+
+    with client:
+        # 1. Validation error when neither file nor content is provided
+        bad_resp = client.post(
+            "/api/v1/jds/parse",
+            data={"internship_batch_id": "BATCH_2026", "position_id": "POS_BE"},
+        )
+        assert bad_resp.status_code == 400
+        assert bad_resp.json()["error"]["code"] == "INVALID_REQUEST"
+
+        # 2. FormData with `content` field -> creates scope folder automatically
+        r1 = client.post(
+            "/api/v1/jds/parse",
+            data={
+                "internship_batch_id": "BATCH_2026",
+                "position_id": "POS_BE",
+                "content": "# Backend Intern\n- Python\n- FastAPI\n- Docker",
+                "content_format": "md",
+            },
+        )
+        assert r1.status_code == 200
+        d1 = r1.json()
+        assert d1["created_scope"] is True
+        assert d1["matching_jd"]["jd_id"] == "JD_BATCH_2026_POS_BE"
+        assert (result_root / "BATCH_2026" / "POS_BE" / "jd.json").is_file()
+
+        # 3. FormData with PDF file upload
+        jd_pdf = _make_pdf_bytes("Backend Engineer Intern\nMust have: Python, PostgreSQL")
+        r2 = client.post(
+            "/api/v1/jds/parse",
+            data={"internship_batch_id": "BATCH_2026", "position_id": "POS_BE"},
+            files={"file": ("backend_jd.pdf", jd_pdf, "application/pdf")},
+        )
+        assert r2.status_code == 200
+        assert r2.json()["created_scope"] is False
+
+        # 4. JSON body `/parse-content` on another position
+        r3 = client.post(
+            "/api/v1/jds/parse-content",
+            json={
+                "internship_batch_id": "BATCH_2026",
+                "position_id": "POS_FE",
+                "content": "<h1>Frontend Intern</h1><ul><li>React</li><li>TypeScript</li></ul>",
+                "content_format": "html",
+            },
+        )
+        assert r3.status_code == 200
+        assert r3.json()["created_scope"] is True
+
+        # 5. GET & PUT manual JD update
+        r_get = client.get("/api/v1/jds/BATCH_2026/POS_BE")
+        assert r_get.status_code == 200
+        assert r_get.json()["matching_jd"]["jd_id"] == "JD_BATCH_2026_POS_BE"
+
+        r_put = client.put(
+            "/api/v1/jds/BATCH_2026/POS_BE",
+            json={
+                "role_title": "Backend Intern (Updated)",
+                "must_have_skills": ["Python", "FastAPI"],
+                "nice_to_have_skills": ["Docker"],
+                "min_experience_years": 0.5,
+                "education_level": "Bachelor",
+                "experience_requirements": "Build REST APIs with FastAPI.",
+            },
+        )
+        assert r_put.status_code == 200
+        assert r_put.json()["matching_jd"]["role_title"] == "Backend Intern (Updated)"
+        assert r_put.json()["metadata"]["manual_override"] is True
+
+
+def test_full_end_to_end_jd_cv_upsert_batch_matching_and_scopes(tmp_path: Path) -> None:
+    client, _ = _build_test_client(tmp_path)
+    batch_id = "BATCH_SUMMER_2026"
+    pos_id = "POS_BACKEND"
+
+    with client:
+        # 1. Initialize scope with JD
+        r_jd = client.post(
+            "/api/v1/jds/parse-content",
+            json={
+                "internship_batch_id": batch_id,
+                "position_id": pos_id,
+                "content": "# Backend Developer\n- Python\n- FastAPI\n- Docker",
+                "content_format": "md",
+            },
+        )
+        assert r_jd.status_code == 200
+
+        # 2. Upload CV #1 (insert)
+        cv1_v1 = _make_pdf_bytes("Alice - Python Backend Developer - FastAPI")
+        r_cv1_insert = client.post(
+            "/api/v1/cvs/parse",
+            data={
+                "internship_batch_id": batch_id,
+                "position_id": pos_id,
+                "cv_id": "CAND_ALICE",
+            },
+            files={"file": ("alice_cv.pdf", cv1_v1, "application/pdf")},
+        )
+        assert r_cv1_insert.status_code == 200
+        b_ins = r_cv1_insert.json()
+        assert b_ins["upsert_action"] == "inserted"
+        assert b_ins["total_indexed_in_scope"] == 1
+        assert b_ins["cv_id"] == "CAND_ALICE"
+
+        # 3. Re-upload same bytes with skip_if_unchanged=true -> unchanged
+        r_cv1_same = client.post(
+            "/api/v1/cvs/parse",
+            data={
+                "internship_batch_id": batch_id,
+                "position_id": pos_id,
+                "cv_id": "CAND_ALICE",
+                "skip_if_unchanged": "true",
+            },
+            files={"file": ("alice_cv.pdf", cv1_v1, "application/pdf")},
+        )
+        assert r_cv1_same.status_code == 200
+        assert r_cv1_same.json()["upsert_action"] == "unchanged"
+        assert r_cv1_same.json()["total_indexed_in_scope"] == 1
+
+        # 4. Re-upload edited CV with same cv_id -> updated (count stays 1!)
+        cv1_v2 = _make_pdf_bytes("Alice - Senior Python Backend - FastAPI, Docker, PostgreSQL")
+        r_cv1_upd = client.post(
+            "/api/v1/cvs/parse",
+            data={
+                "internship_batch_id": batch_id,
+                "position_id": pos_id,
+                "cv_id": "CAND_ALICE",
+            },
+            files={"file": ("alice_cv_v2.pdf", cv1_v2, "application/pdf")},
+        )
+        assert r_cv1_upd.status_code == 200
+        assert r_cv1_upd.json()["upsert_action"] == "updated"
+        assert r_cv1_upd.json()["total_indexed_in_scope"] == 1
+
+        # 5. Batch upload (1 valid + 1 corrupt with on_error=skip)
+        cv2_bytes = _make_pdf_bytes("Bob - Data Analyst - SQL")
+        r_batch = client.post(
+            "/api/v1/cvs/parse-batch",
+            data={
+                "internship_batch_id": batch_id,
+                "position_id": pos_id,
+                "cv_ids_json": json.dumps({"bob.pdf": "CAND_BOB"}),
+                "on_error": "skip",
+            },
+            files=[
+                ("files", ("bob.pdf", cv2_bytes, "application/pdf")),
+                ("files", ("broken.pdf", b"not-a-pdf", "application/pdf")),
+            ],
+        )
+        assert r_batch.status_code == 200
+        batch_body = r_batch.json()
+        assert batch_body["total_files"] == 2
+        assert batch_body["succeeded_count"] == 1
+        assert batch_body["failed_count"] == 1
+        assert batch_body["total_indexed_in_scope"] == 2
+
+        # 6. List & Detail CVs
+        r_list = client.get(f"/api/v1/cvs/{batch_id}/{pos_id}")
+        assert r_list.status_code == 200
+        assert r_list.json()["total_count"] == 2
+
+        r_detail = client.get(f"/api/v1/cvs/{batch_id}/{pos_id}/CAND_ALICE")
+        assert r_detail.status_code == 200
+        assert r_detail.json()["cv_id"] == "CAND_ALICE"
+
+        # 7. Match with weights_override + profile_summary
+        r_match = client.post(
+            "/api/v1/matching/match",
+            json={
+                "internship_batch_id": batch_id,
+                "position_id": pos_id,
+                "top_k": 5,
+                "weights_override": {"skills": 0.6, "experience": 0.25, "role": 0.15},
+                "include_profile_summary": True,
+            },
+        )
+        assert r_match.status_code == 200
+        m_body = r_match.json()
+        assert m_body["total_candidates_in_scope"] == 2
+        assert m_body["returned_count"] == 2
+        assert m_body["results"][0]["profile_summary"] is not None
+
+        # 8. Get latest match snapshot & single candidate explain
+        r_latest = client.get(f"/api/v1/matching/{batch_id}/{pos_id}/latest")
+        assert r_latest.status_code == 200
+        assert r_latest.json()["returned_count"] == 2
+
+        r_explain = client.get(
+            f"/api/v1/matching/{batch_id}/{pos_id}/candidates/CAND_ALICE"
+        )
+        assert r_explain.status_code == 200
+        assert r_explain.json()["result"]["cv_id"] == "CAND_ALICE"
+
+        # 9. Delete 1 candidate from scope
+        r_del_cv = client.delete(f"/api/v1/cvs/{batch_id}/{pos_id}/CAND_BOB")
+        assert r_del_cv.status_code == 200
+        assert r_del_cv.json()["total_indexed_in_scope"] == 1
+
+        # 10. Scope administration endpoints
+        r_batches = client.get("/api/v1/scopes")
+        assert r_batches.status_code == 200
+        assert batch_id in r_batches.json()["batches"]
+
+        r_positions = client.get(f"/api/v1/scopes/{batch_id}")
+        assert r_positions.status_code == 200
+        assert len(r_positions.json()["positions"]) == 1
+        assert r_positions.json()["positions"][0]["indexed_cv_count"] == 1
+
+        r_del_scope = client.delete(f"/api/v1/scopes/{batch_id}/{pos_id}")
+        assert r_del_scope.status_code == 200
+        assert r_del_scope.json()["deleted"] is True
+
+        # After deletion, CV upload fails again with 404 SCOPE_NOT_FOUND
+        r_after_del = client.post(
+            "/api/v1/cvs/parse",
+            data={"internship_batch_id": batch_id, "position_id": pos_id},
+            files={"file": ("alice_cv.pdf", cv1_v1, "application/pdf")},
+        )
+        assert r_after_del.status_code == 404
+        assert r_after_del.json()["error"]["code"] == "SCOPE_NOT_FOUND"

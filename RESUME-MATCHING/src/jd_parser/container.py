@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from jd_parser.driven.extractors.markdown_html_extractor import MarkdownHtmlExtractor
+from jd_parser.driven.extractors.composite_jd_extractor import CompositeJDDocumentExtractor
 from jd_parser.driven.llm.mock_llm_adapter import MockJDLLMAdapter
 from jd_parser.driven.llm.model_config import (
     DEFAULT_MODEL_CONFIG_PATH,
@@ -194,7 +194,7 @@ class JDParserContainer:
     @property
     def document_extractor(self) -> IJDDocumentExtractorPort:
         if self._extractor is None:
-            self._extractor = MarkdownHtmlExtractor(
+            self._extractor = CompositeJDDocumentExtractor(
                 max_file_size_bytes=self.settings.max_file_size_bytes,
                 max_text_chars=self.settings.input_max_chars,
                 logger=self.logger.with_context(component="jd_extractor"),

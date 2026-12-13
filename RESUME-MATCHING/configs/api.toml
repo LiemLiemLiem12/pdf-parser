@@ -1,0 +1,19 @@
+# Cấu hình trung tâm cho Unified ATS API Server (1 Port duy nhất)
+
+[server]
+host = "0.0.0.0"
+port = 8000
+workers = 1
+app_name = "ATS Resume Matching Unified API"
+app_version = "0.1.0"
+request_id_header = "X-Request-ID"
+cors_origins = ["*"]
+
+[configs]
+parser_config_path = "configs/parser.toml"
+jd_parser_config_path = "configs/jd_parser.toml"
+matching_config_path = "configs/matching.toml"
+
+[storage]
+result_root = "result"
+share_llm_when_compatible = true

@@ -53,3 +53,15 @@ py -3.12 -m unittest discover -s tests -t . -p "test_*.py" -v
 # Hoặc dùng pytest sau khi cài requirements-dev.txt:
 pytest
 ```
+
+## 4. Chạy Unified HTTP API Server (1 Port duy nhất)
+
+```powershell
+# Cài thêm dependencies cho FastAPI server
+pip install -r requirements-api.txt
+
+# Khởi chạy toàn bộ API (JD Parser, CV Parser + Upsert, Matching, Scopes) trên 1 port chung:
+python -m ats_api --host 0.0.0.0 --port 8000
+```
+
+Tài liệu Swagger UI tự động tại: `http://localhost:8000/docs`
