@@ -48,6 +48,11 @@ class _FakeGuidedDecodingParams:
         self.kwargs = kwargs
 
 
+class StructuredOutputsParams:
+    def __init__(self, **kwargs: Any) -> None:
+        self.kwargs = kwargs
+
+
 class _FakeVLLM:
     def __init__(self, responses: list[_FakeCompletionOutput] | None = None) -> None:
         self.init_kwargs: dict[str, Any] = {}
@@ -147,6 +152,38 @@ def test_vllm_adapter_initializes_from_loader_and_closes() -> None:
     assert res.completion_status is CompletionStatus.COMPLETED
 
     adapter.close()
+
+
+def test_vllm_adapter_uses_structured_outputs_and_batch_token_cap() -> None:
+    fake_llm = _FakeVLLM(
+        responses=[_FakeCompletionOutput(text="{}", token_ids=(1,), finish_reason="stop")]
+    )
+
+    def _v1_loader() -> tuple[Any, Any, Any]:
+        def _llm_cls(**kwargs: Any) -> _FakeVLLM:
+            fake_llm.init_kwargs = kwargs
+            return fake_llm
+
+        return _llm_cls, _FakeSamplingParams, StructuredOutputsParams
+
+    adapter = VLLMLLMAdapter(
+        model_id="Qwen/Qwen2.5-7B-Instruct-AWQ",
+        quantization="awq",
+        context_window_tokens=8192,
+        max_new_tokens=1280,
+        gpu_memory_utilization=0.75,
+        max_num_batched_tokens=2048,
+        enforce_eager=True,
+        vllm_loader=_v1_loader,
+    )
+    assert fake_llm.init_kwargs["max_num_batched_tokens"] == 2048
+    assert fake_llm.init_kwargs["enforce_eager"] is True
+    assert fake_llm.init_kwargs["gpu_memory_utilization"] == 0.75
+
+    res = adapter.generate([ChatMessage(role=MessageRole.USER, content="hello")])
+    assert res.completion_status is CompletionStatus.COMPLETED
+    _, sampling = fake_llm.calls[0]
+    assert "structured_outputs" in sampling.kwargs
 
 
 def test_parser_settings_accepts_vllm_and_transformers_modes(tmp_path) -> None:  # type: ignore[no-untyped-def]

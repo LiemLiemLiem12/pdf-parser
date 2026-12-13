@@ -49,9 +49,11 @@ class ParserSettings:
     model_revision: str = "main"
     quantization: str = "none"
     models_config_path: Path = DEFAULT_MODEL_CONFIG_PATH
-    vllm_gpu_memory_utilization: float = 0.88
+    vllm_gpu_memory_utilization: float = 0.75
+    vllm_max_num_batched_tokens: int = 2_048
     vllm_enable_prefix_caching: bool = True
     vllm_use_guided_json: bool = True
+    vllm_enforce_eager: bool = True
     vllm_dtype: str = "float16"
 
     input_max_chars: int = 50_000
@@ -145,9 +147,11 @@ class ParserSettings:
             model_revision=str(inf_cfg.get("model_revision", "main")),
             quantization=quantization,
             models_config_path=models_cfg_path,
-            vllm_gpu_memory_utilization=float(inf_cfg.get("gpu_memory_utilization", 0.88)),
+            vllm_gpu_memory_utilization=float(inf_cfg.get("gpu_memory_utilization", 0.75)),
+            vllm_max_num_batched_tokens=int(inf_cfg.get("max_num_batched_tokens", 2_048)),
             vllm_enable_prefix_caching=bool(inf_cfg.get("enable_prefix_caching", True)),
             vllm_use_guided_json=bool(inf_cfg.get("use_guided_json", True)),
+            vllm_enforce_eager=bool(inf_cfg.get("enforce_eager", True)),
             vllm_dtype=str(inf_cfg.get("dtype", "float16")),
             input_max_chars=int(lim_cfg.get("input_max_chars", 50_000)),
             context_window_tokens=int(lim_cfg.get("context_window_tokens", 16_384)),
@@ -243,8 +247,10 @@ class ParserContainer:
                     context_window_tokens=self.settings.context_window_tokens,
                     max_new_tokens=self.settings.max_new_tokens,
                     gpu_memory_utilization=self.settings.vllm_gpu_memory_utilization,
+                    max_num_batched_tokens=self.settings.vllm_max_num_batched_tokens,
                     enable_prefix_caching=self.settings.vllm_enable_prefix_caching,
                     use_guided_json=self.settings.vllm_use_guided_json,
+                    enforce_eager=self.settings.vllm_enforce_eager,
                     dtype=self.settings.vllm_dtype,
                     logger=self.logger.with_context(component="vllm_adapter"),
                 )

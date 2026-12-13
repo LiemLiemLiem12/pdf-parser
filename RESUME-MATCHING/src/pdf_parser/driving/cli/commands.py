@@ -225,6 +225,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "parse-batch":
             files = _collect_resume_files(args.input)
             results, errors = _run_batch_parse(container, files, args)
+            container.close()
             if files and not results:
                 print("Error: All resume files failed to parse.", file=sys.stderr)
                 return 1
@@ -257,6 +258,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
             files = _collect_resume_files(args.input)
             results, errors = _run_batch_parse(container, files, args)
+            container.close()
             if files and not results:
                 print("Error: All resume files failed to parse.", file=sys.stderr)
                 return 1

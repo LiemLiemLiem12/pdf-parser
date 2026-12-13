@@ -29,11 +29,16 @@ def _load_vllm_dependencies() -> tuple[Any, Any, Any]:
         ) from exc
 
     try:
+        from vllm.sampling_params import StructuredOutputsParams
+    except ImportError:
+        StructuredOutputsParams = None
+
+    try:
         from vllm.sampling_params import GuidedDecodingParams
     except ImportError:
         GuidedDecodingParams = None
 
-    return LLM, SamplingParams, GuidedDecodingParams
+    return LLM, SamplingParams, StructuredOutputsParams or GuidedDecodingParams
 
 
 class VLLMLLMAdapter(ILLMGeneratorPort):
@@ -47,9 +52,11 @@ class VLLMLLMAdapter(ILLMGeneratorPort):
         revision: str = "main",
         context_window_tokens: int = 16_384,
         max_new_tokens: int = 1_280,
-        gpu_memory_utilization: float = 0.88,
+        gpu_memory_utilization: float = 0.75,
+        max_num_batched_tokens: int = 2_048,
         enable_prefix_caching: bool = True,
         use_guided_json: bool = True,
+        enforce_eager: bool = True,
         dtype: str = "float16",
         llm_instance: Any | None = None,
         vllm_loader: Callable[[], tuple[Any, Any, Any]] | None = None,
@@ -66,8 +73,10 @@ class VLLMLLMAdapter(ILLMGeneratorPort):
         self._context_window_tokens = context_window_tokens
         self._max_new_tokens = max_new_tokens
         self._gpu_memory_utilization = gpu_memory_utilization
+        self._max_num_batched_tokens = max_num_batched_tokens
         self._enable_prefix_caching = enable_prefix_caching
         self._use_guided_json = use_guided_json
+        self._enforce_eager = enforce_eager
         self._dtype = dtype
         self._logger = logger or NullLoggerAdapter()
 
@@ -84,8 +93,10 @@ class VLLMLLMAdapter(ILLMGeneratorPort):
                 "revision": self._revision,
                 "dtype": self._dtype,
                 "max_model_len": self._context_window_tokens,
+                "max_num_batched_tokens": self._max_num_batched_tokens,
                 "gpu_memory_utilization": self._gpu_memory_utilization,
                 "enable_prefix_caching": self._enable_prefix_caching,
+                "enforce_eager": self._enforce_eager,
                 "trust_remote_code": False,
             }
             if self._quantization is not None:
@@ -199,15 +210,20 @@ class VLLMLLMAdapter(ILLMGeneratorPort):
             "max_tokens": self._max_new_tokens,
         }
         if self._use_guided_json and self._guided_params_cls is not None:
-            kwargs["guided_decoding"] = self._guided_params_cls(
-                json=ResumeProfile.model_json_schema()
+            schema = ResumeProfile.model_json_schema()
+            param_name = (
+                "structured_outputs"
+                if self._guided_params_cls.__name__ == "StructuredOutputsParams"
+                else "guided_decoding"
             )
-        try:
-            return self._sampling_params_cls(**kwargs)
-        except TypeError:
-            # Fallback if installed vLLM version uses a different guided decoding API.
-            kwargs.pop("guided_decoding", None)
-            return self._sampling_params_cls(**kwargs)
+            try:
+                return self._sampling_params_cls(
+                    **kwargs,
+                    **{param_name: self._guided_params_cls(json=schema)},
+                )
+            except TypeError:
+                pass
+        return self._sampling_params_cls(**kwargs)
 
     @staticmethod
     def _to_generation_result(

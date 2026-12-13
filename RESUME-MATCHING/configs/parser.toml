@@ -8,14 +8,16 @@ model_revision = "main"
 quantization = "awq"          # vllm: "awq" | transformers: "nf4-4bit" | "none"
 models_config_path = "configs/models.yaml"
 # Tùy chọn riêng cho mode = "vllm" (bị bỏ qua khi dùng transformers/mock):
-gpu_memory_utilization = 0.88
+gpu_memory_utilization = 0.75
+max_num_batched_tokens = 2048
 enable_prefix_caching = true
 use_guided_json = true
+enforce_eager = true
 dtype = "float16"
 
 [limits]
 input_max_chars = 50000
-context_window_tokens = 16384
+context_window_tokens = 8192
 max_new_tokens = 1280
 retry_cap = 1
 max_file_size_bytes = 10485760         # 10 MB
