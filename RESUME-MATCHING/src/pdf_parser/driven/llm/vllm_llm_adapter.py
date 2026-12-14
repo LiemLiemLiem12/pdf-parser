@@ -19,11 +19,12 @@ from pdf_parser.ports.outbound.llm_generator_port import (
 from pdf_parser.ports.outbound.logger_port import ILoggerPort
 
 
-def _configure_vllm_attention_backend() -> None:
+def _configure_vllm_attention_backend() -> str | None:
     """Select TRITON_ATTN on pre-Ampere GPUs (e.g. T4 SM 7.5) unless overridden."""
 
-    if "VLLM_ATTENTION_BACKEND" in os.environ:
-        return
+    existing = os.environ.get("VLLM_ATTENTION_BACKEND")
+    if existing:
+        return existing
     try:
         import torch
 
@@ -31,8 +32,10 @@ def _configure_vllm_attention_backend() -> None:
             major, _ = torch.cuda.get_device_capability(0)
             if major < 8:
                 os.environ["VLLM_ATTENTION_BACKEND"] = "TRITON_ATTN"
+                return "TRITON_ATTN"
     except (ImportError, RuntimeError):
         pass
+    return None
 
 
 def _load_vllm_dependencies() -> tuple[Any, Any, Any]:
@@ -119,7 +122,21 @@ class VLLMLLMAdapter(ILLMGeneratorPort):
             }
             if self._quantization is not None:
                 llm_kwargs["quantization"] = self._quantization
-            self._llm = llm_cls(**llm_kwargs)
+            attention_backend = _configure_vllm_attention_backend()
+            if attention_backend is not None:
+                llm_kwargs["attention_backend"] = attention_backend
+                self._logger.info(
+                    "vllm_attention_backend_selected",
+                    attention_backend=attention_backend,
+                )
+            try:
+                self._llm = llm_cls(**llm_kwargs)
+            except TypeError:
+                if "attention_backend" in llm_kwargs:
+                    llm_kwargs.pop("attention_backend")
+                    self._llm = llm_cls(**llm_kwargs)
+                else:
+                    raise
 
         self._tokenizer = self._llm.get_tokenizer()
 
