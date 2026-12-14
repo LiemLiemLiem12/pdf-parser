@@ -88,10 +88,20 @@ class UnifiedApiContainer:
         if not same_model:
             return False
 
-        if self.jd_parser_container._generator is None:
-            self.jd_parser_container._generator = self.parser_container.generator  # type: ignore[assignment]
+        if self.jd_parser_container._generator is not None:
+            return False
+
+        if p_cfg.inference_mode == "vllm":
+            shared_llm = getattr(self.parser_container.generator, "_llm", None)
+            if shared_llm is None:
+                return False
+            # Share only the underlying vLLM engine so jd_parser keeps JDProfile guided JSON
+            # instead of inheriting pdf_parser's ResumeProfile schema.
+            self.jd_parser_container.use_shared_vllm_instance(shared_llm)
             return True
-        return False
+
+        self.jd_parser_container._generator = self.parser_container.generator  # type: ignore[assignment]
+        return True
 
     @property
     def jd_use_case(self) -> IScopedJDUseCase:

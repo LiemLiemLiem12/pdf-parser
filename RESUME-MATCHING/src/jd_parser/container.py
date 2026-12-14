@@ -6,7 +6,7 @@ import os
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from jd_parser.driven.extractors.composite_jd_extractor import CompositeJDDocumentExtractor
 from jd_parser.driven.llm.mock_llm_adapter import MockJDLLMAdapter
@@ -215,32 +215,42 @@ class JDParserContainer:
             )
         return self._taxonomy_repo
 
+    def _build_vllm_adapter(self, *, llm_instance: Any | None = None) -> VLLMLLMAdapter:
+        resolved = resolve_model_config(
+            self.settings.model_alias,
+            self.settings.quantization,
+            model_id_override=self.settings.model_id,
+            config_path=self.settings.models_config_path,
+        )
+        return VLLMLLMAdapter(
+            model_id=resolved.model_id,
+            quantization=resolved.quantization,
+            revision=self.settings.model_revision,
+            context_window_tokens=self.settings.context_window_tokens,
+            max_new_tokens=self.settings.max_new_tokens,
+            gpu_memory_utilization=self.settings.vllm_gpu_memory_utilization,
+            max_num_batched_tokens=self.settings.vllm_max_num_batched_tokens,
+            enable_prefix_caching=self.settings.vllm_enable_prefix_caching,
+            use_guided_json=self.settings.vllm_use_guided_json,
+            enforce_eager=self.settings.vllm_enforce_eager,
+            dtype=self.settings.vllm_dtype,
+            llm_instance=llm_instance,
+            logger=self.logger.with_context(component="vllm_adapter"),
+        )
+
+    def use_shared_vllm_instance(self, llm_instance: Any) -> None:
+        """Bind a pre-loaded vLLM engine while keeping JDProfile guided-JSON schema."""
+
+        if self._generator is None:
+            self._generator = self._build_vllm_adapter(llm_instance=llm_instance)
+
     @property
     def generator(self) -> ILLMGeneratorPort:
         if self._generator is None:
             if self.settings.inference_mode == "mock":
                 self._generator = MockJDLLMAdapter()
             elif self.settings.inference_mode == "vllm":
-                resolved = resolve_model_config(
-                    self.settings.model_alias,
-                    self.settings.quantization,
-                    model_id_override=self.settings.model_id,
-                    config_path=self.settings.models_config_path,
-                )
-                self._generator = VLLMLLMAdapter(
-                    model_id=resolved.model_id,
-                    quantization=resolved.quantization,
-                    revision=self.settings.model_revision,
-                    context_window_tokens=self.settings.context_window_tokens,
-                    max_new_tokens=self.settings.max_new_tokens,
-                    gpu_memory_utilization=self.settings.vllm_gpu_memory_utilization,
-                    max_num_batched_tokens=self.settings.vllm_max_num_batched_tokens,
-                    enable_prefix_caching=self.settings.vllm_enable_prefix_caching,
-                    use_guided_json=self.settings.vllm_use_guided_json,
-                    enforce_eager=self.settings.vllm_enforce_eager,
-                    dtype=self.settings.vllm_dtype,
-                    logger=self.logger.with_context(component="vllm_adapter"),
-                )
+                self._generator = self._build_vllm_adapter()
             else:
                 if self._model_manager is None:
                     self._model_manager = ModelManager(

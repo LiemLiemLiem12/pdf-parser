@@ -327,3 +327,88 @@ def test_full_end_to_end_jd_cv_upsert_batch_matching_and_scopes(tmp_path: Path) 
         )
         assert r_after_del.status_code == 404
         assert r_after_del.json()["error"]["code"] == "SCOPE_NOT_FOUND"
+
+
+def test_shared_vllm_shares_engine_but_keeps_jd_schema_adapter(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from jd_parser.driven.llm.vllm_llm_adapter import VLLMLLMAdapter as JDVLLMLLMAdapter
+    from pdf_parser.driven.llm.vllm_llm_adapter import VLLMLLMAdapter as PDFVLLMLLMAdapter
+
+    result_root = tmp_path / "result"
+    taxonomy_path = Path(__file__).resolve().parents[2] / "data" / "skill_taxonomy.json"
+    matching_cfg = tmp_path / "matching.toml"
+    matching_cfg.write_text(
+        f'[ml]\nencoder_backend = "hashing"\nvector_dimension = 64\n\n'
+        f'[storage]\nresult_root = "{result_root.as_posix()}"\n'
+        f'taxonomy_path = "{taxonomy_path.as_posix()}"\n',
+        encoding="utf-8",
+    )
+
+    class _FakeLLM:
+        def get_tokenizer(self):  # noqa: ANN202
+            return object()
+
+    class _FakeSamplingParams:
+        def __init__(self, **kwargs):  # noqa: ANN003
+            self.kwargs = kwargs
+
+    class _FakeGuidedParams:
+        def __init__(self, **kwargs):  # noqa: ANN003
+            self.kwargs = kwargs
+
+    fake_llm = _FakeLLM()
+    fake_loader = lambda: (_FakeLLM, _FakeSamplingParams, _FakeGuidedParams)  # noqa: E731
+
+    pdf_adapter = PDFVLLMLLMAdapter(
+        model_id="Qwen/Qwen2.5-7B-Instruct-AWQ",
+        llm_instance=fake_llm,
+        vllm_loader=fake_loader,
+    )
+
+    parser_container = ParserContainer(
+        ParserSettings(
+            inference_mode="vllm",
+            model_alias="qwen7b-awq",
+            quantization="awq",
+        )
+    )
+    parser_container._generator = pdf_adapter
+
+    jd_container = JDParserContainer(
+        JDParserSettings(
+            inference_mode="vllm",
+            model_alias="qwen7b-awq",
+            quantization="awq",
+        )
+    )
+
+    monkeypatch.setattr(
+        "jd_parser.driven.llm.vllm_llm_adapter._load_vllm_dependencies",
+        fake_loader,
+    )
+
+    api_container = UnifiedApiContainer(
+        settings=ApiSettings(
+            result_root=result_root,
+            matching_config_path=matching_cfg,
+            share_llm_when_compatible=True,
+        ),
+        parser_container=parser_container,
+        jd_parser_container=jd_container,
+        matching_container=build_container(
+            matching_cfg,
+            encoder_port=HashingEncoderAdapter(dimension=64),
+        ),
+    )
+
+    assert api_container.llm_shared is True
+    assert isinstance(jd_container.generator, JDVLLMLLMAdapter)
+    assert jd_container.generator is not pdf_adapter
+    assert jd_container.generator._llm is fake_llm
+    sampling = jd_container.generator._build_sampling_params()
+    guided = sampling.kwargs.get("structured_outputs") or sampling.kwargs.get("guided_decoding")
+    assert guided is not None
+    assert "matching_jd" in guided.kwargs["json"]["properties"]
+    assert "personal_info" not in guided.kwargs["json"]["properties"]
