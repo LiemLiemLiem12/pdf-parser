@@ -256,8 +256,12 @@ class VLLMLLMAdapter(ILLMGeneratorPort):
                     **kwargs,
                     **{param_name: self._guided_params_cls(json=schema)},
                 )
-            except TypeError:
-                pass
+            except TypeError as exc:
+                self._logger.warning(
+                    "vllm_guided_json_fallback",
+                    guided_params_cls=self._guided_params_cls.__name__,
+                    error=str(exc),
+                )
         return self._sampling_params_cls(**kwargs)
 
     @staticmethod

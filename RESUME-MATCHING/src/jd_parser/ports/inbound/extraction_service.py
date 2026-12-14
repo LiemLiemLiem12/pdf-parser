@@ -449,12 +449,14 @@ class JDExtractionService(IJDExtractionService):
                 else "invalid_json"
             )
             resolved_first = first_attempt_status or status
+            validation_errors = exc.context.get("validation_errors", ())
             can_retry = allow_retry and attempt_count <= self._retry_cap
             if can_retry:
                 correction_messages = self._prompt_builder.build_correction(
                     messages,
                     generation.raw_text,
                     exc.code,
+                    validation_errors=validation_errors,
                 )
                 return (
                     None,
@@ -674,18 +676,21 @@ class JDExtractionService(IJDExtractionService):
                 if first_attempt_status is None:
                     first_attempt_status = status
 
+                validation_errors = exc.context.get("validation_errors", ())
                 can_retry = allow_retry and attempt_count <= self._retry_cap
                 extract_log.warning(
                     "llm_output_retry_triggered",
                     attempt_count=attempt_count,
                     error_code=exc.code,
                     can_retry=can_retry,
+                    validation_errors=validation_errors or None,
                 )
                 if can_retry:
                     messages = self._prompt_builder.build_correction(
                         messages,
                         generation.raw_text,
                         exc.code,
+                        validation_errors=validation_errors,
                     )
                     continue
 
@@ -700,6 +705,7 @@ class JDExtractionService(IJDExtractionService):
                     exc=exc,
                     attempt_count=attempt_count,
                     error_code=exc.code,
+                    validation_errors=validation_errors or None,
                 )
                 raise
 

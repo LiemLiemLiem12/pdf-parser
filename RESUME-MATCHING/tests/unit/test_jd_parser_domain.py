@@ -73,14 +73,39 @@ def test_jd_validator_rejects_extra_fields_and_flags_vietnamese() -> None:
     validator = JDValidator()
     bad = _sample_jd_payload()
     bad["unexpected"] = 123
-    with pytest.raises(JDSchemaValidationError):
+    with pytest.raises(JDSchemaValidationError) as exc_info:
         validator.validate(bad)
+    assert exc_info.value.context["validation_error_count"] == 1
+    assert any("unexpected" in msg for msg in exc_info.value.context["validation_errors"])
 
     vi_payload = _sample_jd_payload()
     vi_payload["matching_jd"]["experience_requirements"] = "Phát triển hệ thống backend."
     validated = validator.validate(vi_payload)
     non_en = validator.find_non_english_fields(validated.profile)
     assert "matching_jd.experience_requirements" in non_en
+
+
+def test_jd_validator_coerces_harmless_llm_quirks() -> None:
+    validator = JDValidator()
+    quirky = _sample_jd_payload()
+    quirky["min_experience_years"] = "5+"
+    quirky["education_level"] = "Not specified"
+    quirky["benefits"] = None
+    quirky.pop("summary")
+    quirky["matching_jd"]["min_experience_years"] = None
+    quirky["matching_jd"]["education_level"] = "Bachelor's degree"
+    quirky["matching_jd"]["nice_to_have_skills"] = None
+    quirky["matching_jd"]["role_title"] = ""
+
+    validated = validator.validate(quirky)
+    assert validated.profile.min_experience_years == 5.0
+    assert validated.profile.education_level is None
+    assert validated.profile.benefits == []
+    assert validated.profile.summary is None
+    assert validated.profile.matching_jd.min_experience_years == 5.0
+    assert validated.profile.matching_jd.education_level == "Bachelor"
+    assert validated.profile.matching_jd.nice_to_have_skills == []
+    assert validated.profile.matching_jd.role_title == "Backend Engineer"
 
 
 def test_output_processor_strict_json_parsing() -> None:

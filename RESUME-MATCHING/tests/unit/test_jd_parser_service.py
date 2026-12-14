@@ -69,3 +69,34 @@ def test_extract_batch_parallel_with_skip_errors(tmp_path: Path) -> None:
     assert len(results) == 1
     assert len(errors) == 1
     assert errors[0].file_path == missing_file
+
+
+def test_extract_content_includes_schema_errors_in_retry_prompt() -> None:
+    bad_schema = dict(_VALID_JD_PROFILE_V1)
+    bad_schema["extra_salary"] = "Negotiation"
+    valid_json = json.dumps(_VALID_JD_PROFILE_V1)
+
+    generator = SequenceJDLLMGenerator(
+        [
+            GenerationResult(
+                raw_text=json.dumps(bad_schema),
+                completion_status=CompletionStatus.COMPLETED,
+            ),
+            GenerationResult(
+                raw_text=valid_json,
+                completion_status=CompletionStatus.COMPLETED,
+            ),
+        ]
+    )
+    service = JDExtractionService(
+        generator=generator,
+        document_extractor=FakeJDDocumentExtractor(),
+        prompt_builder=PromptBuilder("Extract JD into JSON.", version="v1"),
+        retry_cap=1,
+    )
+    result = service.extract_content("# Backend Engineer\n- Python", jd_id="JD_RETRY_SCHEMA")
+
+    assert result.metadata.attempt_count == 2
+    assert result.metadata.first_attempt_status == "invalid_schema"
+    retry_prompt = generator.calls[1][-1].content
+    assert "extra_salary" in retry_prompt

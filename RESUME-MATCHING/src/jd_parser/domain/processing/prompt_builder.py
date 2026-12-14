@@ -80,6 +80,7 @@ class PromptBuilder:
         error_code: str,
         *,
         non_english_fields: Sequence[str] = (),
+        validation_errors: Sequence[str] = (),
     ) -> tuple[ChatMessage, ...]:
         """Add one bounded correction turn while preserving the original prompt."""
 
@@ -91,6 +92,14 @@ class PromptBuilder:
                 "Translate all of those fields into clear, standard English while keeping "
                 "proper nouns (company name, location) intact. "
                 "Return a single valid JSON object matching the schema without commentary."
+            )
+        elif error_code == "INVALID_JD_SCHEMA" and validation_errors:
+            details = "\n".join(f"- {item}" for item in validation_errors)
+            correction = (
+                "The previous JSON output failed schema validation with these errors:\n"
+                f"{details}\n"
+                "Fix these exact fields (remove any extra keys not in the schema) and return "
+                "one valid JSON object in English matching the schema. Do not add commentary."
             )
         else:
             correction = (
