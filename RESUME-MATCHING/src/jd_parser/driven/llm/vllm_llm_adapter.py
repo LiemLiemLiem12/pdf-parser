@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gc
+import os
 import time
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -18,9 +19,26 @@ from jd_parser.ports.outbound.llm_generator_port import (
 from jd_parser.ports.outbound.logger_port import ILoggerPort
 
 
+def _configure_vllm_attention_backend() -> None:
+    """Select TRITON_ATTN on pre-Ampere GPUs (e.g. T4 SM 7.5) unless overridden."""
+
+    if "VLLM_ATTENTION_BACKEND" in os.environ:
+        return
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            major, _ = torch.cuda.get_device_capability(0)
+            if major < 8:
+                os.environ["VLLM_ATTENTION_BACKEND"] = "TRITON_ATTN"
+    except (ImportError, RuntimeError):
+        pass
+
+
 def _load_vllm_dependencies() -> tuple[Any, Any, Any]:
     """Import vLLM lazily so CPU/mock environments do not require vllm."""
 
+    _configure_vllm_attention_backend()
     try:
         from vllm import LLM, SamplingParams
     except (ImportError, OSError) as exc:
