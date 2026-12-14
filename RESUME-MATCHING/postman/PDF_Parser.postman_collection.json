@@ -1,0 +1,637 @@
+{
+  "info": {
+    "_postman_id": "888069ab-7dd4-4498-aa86-4a223723d265",
+    "name": "PDF Parser",
+    "description": "Unified ATS API Server (RESUME-MATCHING / ats_api) — Health, JDs, CVs, Matching, and Scopes",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://celery-guacamole-unstirred.ngrok-free.dev",
+      "type": "string"
+    },
+    {
+      "key": "internship_batch_id",
+      "value": "2026_summer",
+      "type": "string"
+    },
+    {
+      "key": "position_id",
+      "value": "backend_intern",
+      "type": "string"
+    },
+    {
+      "key": "cv_id",
+      "value": "cv_001",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Service is ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "health"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Readiness Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Service is ready', () => pm.expect(pm.response.json().status).to.eql('ready'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/health/ready",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "health", "ready"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "JDs",
+      "item": [
+        {
+          "name": "Parse JD (File / Form-data)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status is ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "internship_batch_id",
+                  "value": "{{internship_batch_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "position_id",
+                  "value": "{{position_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "description": "Upload file JD (.md/.html/.txt/.pdf/.docx)",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "content_format",
+                  "value": "auto",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/jds/parse",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "jds", "parse"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Parse JD Content (JSON)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has matching_jd', () => pm.expect(pm.response.json()).to.have.property('matching_jd'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"internship_batch_id\": \"{{internship_batch_id}}\",\n  \"position_id\": \"{{position_id}}\",\n  \"content\": \"# Backend Engineer Intern\\n\\n## Requirements\\n- Python, FastAPI\\n- SQL, Docker\",\n  \"content_format\": \"md\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/jds/parse-content",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "jds", "parse-content"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Scoped JD",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/jds/{{internship_batch_id}}/{{position_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "jds", "{{internship_batch_id}}", "{{position_id}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Scoped JD",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role_title\": \"Backend Engineer Intern\",\n  \"must_have_skills\": [\"Python\", \"FastAPI\", \"SQL\"],\n  \"nice_to_have_skills\": [\"Docker\", \"Redis\"],\n  \"min_experience_years\": 0.0,\n  \"education_level\": \"Bachelor\",\n  \"experience_requirements\": \"Experience building REST APIs with Python\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/jds/{{internship_batch_id}}/{{position_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "jds", "{{internship_batch_id}}", "{{position_id}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "CVs",
+      "item": [
+        {
+          "name": "Parse & Upsert Single CV",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "if (data.cv_id) { pm.collectionVariables.set('cv_id', data.cv_id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "internship_batch_id",
+                  "value": "{{internship_batch_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "position_id",
+                  "value": "{{position_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "description": "Upload file CV (.pdf/.docx)",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "cv_id",
+                  "value": "{{cv_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "skip_if_unchanged",
+                  "value": "false",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/cvs/parse",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "cvs", "parse"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Parse & Upsert Batch CVs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has succeeded_count', () => pm.expect(pm.response.json()).to.have.property('succeeded_count'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "internship_batch_id",
+                  "value": "{{internship_batch_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "position_id",
+                  "value": "{{position_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "files",
+                  "description": "Upload nhiều file CV (.pdf/.docx)",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "on_error",
+                  "value": "skip",
+                  "type": "text"
+                },
+                {
+                  "key": "skip_if_unchanged",
+                  "value": "false",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/cvs/parse-batch",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "cvs", "parse-batch"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List CVs in Scope",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/cvs/{{internship_batch_id}}/{{position_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "cvs", "{{internship_batch_id}}", "{{position_id}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get CV Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/cvs/{{internship_batch_id}}/{{position_id}}/{{cv_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "cvs", "{{internship_batch_id}}", "{{position_id}}", "{{cv_id}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete CV from Scope",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/cvs/{{internship_batch_id}}/{{position_id}}/{{cv_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "cvs", "{{internship_batch_id}}", "{{position_id}}", "{{cv_id}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Matching",
+      "item": [
+        {
+          "name": "Match Candidates to JD",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has results array', () => pm.expect(pm.response.json().results).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"internship_batch_id\": \"{{internship_batch_id}}\",\n  \"position_id\": \"{{position_id}}\",\n  \"top_k\": 10,\n  \"coarse_top_n\": 50,\n  \"use_reranker\": false,\n  \"include_profile_summary\": true,\n  \"strict_non_empty\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/matching/match",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "matching", "match"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Latest Match Results",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/matching/{{internship_batch_id}}/{{position_id}}/latest",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "matching", "{{internship_batch_id}}", "{{position_id}}", "latest"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Explain Candidate Match",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/matching/{{internship_batch_id}}/{{position_id}}/candidates/{{cv_id}}?use_reranker=false&include_profile_summary=true",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "matching", "{{internship_batch_id}}", "{{position_id}}", "candidates", "{{cv_id}}"],
+              "query": [
+                {
+                  "key": "use_reranker",
+                  "value": "false"
+                },
+                {
+                  "key": "include_profile_summary",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Scopes",
+      "item": [
+        {
+          "name": "List All Batches",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/scopes",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "scopes"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Positions in Batch",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/scopes/{{internship_batch_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "scopes", "{{internship_batch_id}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Scope Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/scopes/{{internship_batch_id}}/{{position_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "scopes", "{{internship_batch_id}}", "{{position_id}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Scope",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/scopes/{{internship_batch_id}}/{{position_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "scopes", "{{internship_batch_id}}", "{{position_id}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

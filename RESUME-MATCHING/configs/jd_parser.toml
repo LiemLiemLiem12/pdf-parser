@@ -2,10 +2,10 @@
 
 [inference]
 # "mock" (CPU/test), "transformers" (GPU với Qwen2.5 + bitsandbytes), hoặc "vllm" (GPU tốc độ cao)
-mode = "mock"
-model_alias = "mock"          # vllm: "qwen7b-awq" | transformers: "qwen7b" | mock: "mock"
+mode = "vllm"
+model_alias = "qwen7b-awq"          # vllm: "qwen7b-awq" | transformers: "qwen7b" | mock: "mock"
 model_revision = "main"
-quantization = "none"         # vllm: "awq" | transformers: "nf4-4bit" | mock: "none"
+quantization = "awq"         # vllm: "awq" | transformers: "nf4-4bit" | mock: "none"
 models_config_path = "configs/models.yaml"
 # Tùy chọn riêng cho mode = "vllm" (bị bỏ qua khi dùng transformers/mock):
 gpu_memory_utilization = 0.75
