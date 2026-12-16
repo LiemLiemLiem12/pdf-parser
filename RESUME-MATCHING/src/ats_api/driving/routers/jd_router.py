@@ -7,14 +7,21 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 
 from ats_api.driving.dependencies import get_container, get_jd_use_case
-from ats_api.driving.schemas import ApiErrorResponse, ScopedJDResponse
+from ats_api.driving.schemas import (
+    ApiErrorResponse,
+    ScopedJDResponse,
+    StatelessJDExtractResponse,
+)
 from ats_api.exceptions import InvalidApiRequestError
 from ats_api.ports.inbound.scoped_jd_use_case import IScopedJDUseCase, ScopedJDOutcome
 from jd_parser.driving.api.schemas import (
+    JDExtractRequest,
     JDParseContentRequest,
     JDUpdateRequest,
     JobDescriptionDTO,
 )
+from matching_engine.domain.entities.job_description import JobDescription
+from matching_engine.driving.api.schemas import MultiVectorDTO
 
 router = APIRouter(prefix="/api/v1/jds", tags=["jds"])
 
@@ -91,6 +98,44 @@ def parse_jd_formdata(
         jd_id=jd_id,
     )
     return _to_response(request, outcome)
+
+
+@router.post(
+    "/extract",
+    response_model=StatelessJDExtractResponse,
+    responses=_JD_ERROR_RESPONSES,
+)
+def extract_jd_stateless(
+    request: Request,
+    payload: JDExtractRequest,
+) -> StatelessJDExtractResponse:
+    """Parse JD content statelessly and return `matching_jd` and `jd_profile` without persisting."""
+    container = get_container(request)
+    extracted = container.jd_parser_container.extraction_service.extract_content(
+        payload.content,
+        content_format=payload.content_format,
+        jd_id=payload.jd_id,
+    )
+    full_dict = extracted.to_full_dict()
+    matching_jd_dict = extracted.matching_jd.to_dict()
+    vectors_dto: MultiVectorDTO | None = None
+    if payload.include_vectors:
+        norm_jd = container.matching_container.normalizer.normalize_jd(
+            JobDescription.from_dict(matching_jd_dict)
+        )
+        encoded = container.matching_container.encoder_port.encode_jd(norm_jd)
+        vectors_dto = MultiVectorDTO(
+            skills=list(encoded.skills),
+            experience=list(encoded.experience),
+            role=list(encoded.role),
+        )
+    return StatelessJDExtractResponse(
+        request_id=request.state.request_id,
+        matching_jd=JobDescriptionDTO(**matching_jd_dict),
+        jd_profile=dict(full_dict.get("data") or {}),
+        metadata=dict(full_dict.get("metadata") or {}),
+        vectors=vectors_dto,
+    )
 
 
 @router.post(

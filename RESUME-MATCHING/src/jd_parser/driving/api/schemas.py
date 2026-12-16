@@ -35,6 +35,15 @@ class JDMetadataDTO(BaseModel):
     generation: JDGenerationMetadataDTO
 
 
+class JDExtractRequest(BaseModel):
+    """JSON body request for stateless JD extraction (no workspace persistence)."""
+
+    content: str = Field(..., min_length=1)
+    content_format: Literal["auto", "md", "html"] = "auto"
+    jd_id: str | None = None
+    include_vectors: bool = True
+
+
 class JDParseContentRequest(BaseModel):
     """JSON body request for parsing JD content into a scoped workspace."""
 

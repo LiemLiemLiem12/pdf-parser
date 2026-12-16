@@ -7,6 +7,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 
+from ats_api.application.cv_id_resolver import compute_sha256, resolve_upsert_cv_id
 from ats_api.driving.dependencies import get_container, get_cv_use_case
 from ats_api.driving.schemas import (
     ApiErrorResponse,
@@ -17,6 +18,7 @@ from ats_api.driving.schemas import (
     ScopedCVListResponse,
     ScopedCVResponse,
     ScopedCVSummaryDTO,
+    StatelessCVExtractResponse,
 )
 from ats_api.exceptions import InvalidApiRequestError
 from ats_api.ports.inbound.scoped_cv_use_case import (
@@ -24,6 +26,8 @@ from ats_api.ports.inbound.scoped_cv_use_case import (
     IScopedCVUseCase,
     ScopedCVOutcome,
 )
+from matching_engine.domain.entities.candidate import CVProfile
+from matching_engine.driving.api.schemas import MultiVectorDTO
 from pdf_parser.driving.api.schemas import CVBatchFailedItemDTO, CVProfileDTO
 
 router = APIRouter(prefix="/api/v1/cvs", tags=["cvs"])
@@ -84,6 +88,59 @@ def _parse_cv_ids_json(
             if fname in parsed and parsed[fname] is not None and str(parsed[fname]).strip()
         }
     raise InvalidApiRequestError("`cv_ids_json` must be a JSON array or JSON object (filename -> cv_id).")
+
+
+@router.post(
+    "/extract",
+    response_model=StatelessCVExtractResponse,
+    responses=_CV_ERROR_RESPONSES,
+)
+def extract_cv_stateless(
+    request: Request,
+    file: UploadFile = File(...),
+    cv_id: str | None = Form(default=None),
+    include_vectors: bool = Form(default=True),
+) -> StatelessCVExtractResponse:
+    """Parse a CV file statelessly and return `matching_profile`, `resume_profile`, and vectors without persisting."""
+    container = get_container(request)
+    max_bytes = container.parser_container.settings.max_file_size_bytes
+    file_bytes = file.file.read(max_bytes + 1)
+
+    resolved_cv_id = resolve_upsert_cv_id(
+        explicit_cv_id=cv_id,
+        filename=file.filename,
+        file_bytes=file_bytes,
+    )
+    file_sha256 = compute_sha256(file_bytes)
+    parse_result = container.parser_container.parsing_service.parse_bytes(
+        file_bytes,
+        filename=file.filename,
+        content_type=file.content_type,
+        cv_id=resolved_cv_id,
+    )
+    full_dict = parse_result.to_full_dict()
+    matching_profile_dict = parse_result.matching_profile.to_dict()
+    vectors_dto: MultiVectorDTO | None = None
+    if include_vectors:
+        norm_cv = container.matching_container.normalizer.normalize_cv(
+            CVProfile.from_dict(matching_profile_dict)
+        )
+        encoded = container.matching_container.encoder_port.encode_cv(norm_cv)
+        vectors_dto = MultiVectorDTO(
+            skills=list(encoded.skills),
+            experience=list(encoded.experience),
+            role=list(encoded.role),
+        )
+    return StatelessCVExtractResponse(
+        request_id=request.state.request_id,
+        cv_id=resolved_cv_id,
+        file_sha256=file_sha256,
+        filename=file.filename,
+        matching_profile=CVProfileDTO(**matching_profile_dict),
+        resume_profile=dict(full_dict.get("data") or {}),
+        metadata=dict(full_dict.get("metadata") or {}),
+        vectors=vectors_dto,
+    )
 
 
 @router.post(

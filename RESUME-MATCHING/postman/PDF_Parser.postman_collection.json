@@ -87,6 +87,50 @@
       "name": "JDs",
       "item": [
         {
+          "name": "Extract JD (Stateless JSON)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status is ok', () => pm.expect(pm.response.json().status).to.eql('ok'));",
+                  "pm.test('Has matching_jd and jd_profile', () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property('matching_jd');",
+                  "    pm.expect(data).to.have.property('jd_profile');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"# Backend Engineer Intern\\n\\n## Description\\nBuild and maintain backend APIs.\\n\\n## Requirements\\n- Python, FastAPI\\n- PostgreSQL, Docker\",\n  \"content_format\": \"md\",\n  \"jd_id\": \"{{position_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/jds/extract",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "jds", "extract"]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Parse JD (File / Form-data)",
           "event": [
             {
@@ -243,6 +287,53 @@
     {
       "name": "CVs",
       "item": [
+        {
+          "name": "Extract CV (Stateless File)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status is ok', () => pm.expect(pm.response.json().status).to.eql('ok'));",
+                  "pm.test('Has matching_profile, resume_profile, and file_sha256', () => {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data).to.have.property('matching_profile');",
+                  "    pm.expect(data).to.have.property('resume_profile');",
+                  "    pm.expect(data).to.have.property('file_sha256');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "description": "Upload file CV (.pdf/.docx/.txt)",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "cv_id",
+                  "value": "{{cv_id}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/cvs/extract",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "cvs", "extract"]
+            }
+          },
+          "response": []
+        },
         {
           "name": "Parse & Upsert Single CV",
           "event": [
@@ -433,6 +524,46 @@
     {
       "name": "Matching",
       "item": [
+        {
+          "name": "Match Candidates (Stateless Vectors)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status is ok', () => pm.expect(pm.response.json().status).to.eql('ok'));",
+                  "pm.test('Has results array', () => pm.expect(pm.response.json().results).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jd\": {\n    \"matching_jd\": {\n      \"jd_id\": \"{{position_id}}\",\n      \"role_title\": \"Backend Engineer Intern\",\n      \"must_have_skills\": [\"Python\", \"FastAPI\", \"PostgreSQL\"],\n      \"nice_to_have_skills\": [\"Docker\"],\n      \"min_experience_years\": 0.0,\n      \"education_level\": \"Bachelor\",\n      \"experience_requirements\": \"Build REST APIs with Python\"\n    },\n    \"vectors\": {\n      \"skills\": [0.1, 0.2],\n      \"experience\": [0.1, 0.2],\n      \"role\": [0.1, 0.2]\n    }\n  },\n  \"candidates\": [\n    {\n      \"matching_profile\": {\n        \"cv_id\": \"{{cv_id}}\",\n        \"role_title\": \"Backend Intern\",\n        \"skills\": [\"Python\", \"FastAPI\", \"PostgreSQL\"],\n        \"experience_years\": 1.0,\n        \"education_level\": \"Bachelor\",\n        \"experience_summary\": \"Built backend services with FastAPI.\"\n      },\n      \"vectors\": {\n        \"skills\": [0.1, 0.2],\n        \"experience\": [0.1, 0.2],\n        \"role\": [0.1, 0.2]\n      }\n    }\n  ],\n  \"top_k\": 10,\n  \"use_reranker\": false,\n  \"include_profile_summary\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/matching/stateless",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "matching", "stateless"]
+            }
+          },
+          "response": []
+        },
         {
           "name": "Match Candidates to JD",
           "event": [

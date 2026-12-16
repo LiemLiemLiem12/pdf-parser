@@ -7,7 +7,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from jd_parser.driving.api.schemas import JobDescriptionDTO
-from matching_engine.driving.api.schemas import MatchResultItemDTO
+from matching_engine.driving.api.schemas import MatchResultItemDTO, MultiVectorDTO
 from pdf_parser.driving.api.schemas import CVBatchFailedItemDTO, CVProfileDTO
 
 
@@ -39,6 +39,15 @@ class ReadinessResponse(BaseModel):
     result_root_writable: bool
 
 
+class StatelessJDExtractResponse(BaseModel):
+    request_id: str
+    status: Literal["ok"] = "ok"
+    matching_jd: JobDescriptionDTO
+    jd_profile: dict[str, Any] = Field(default_factory=dict)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    vectors: MultiVectorDTO | None = None
+
+
 class ScopedJDResponse(BaseModel):
     request_id: str
     status: Literal["ok"] = "ok"
@@ -49,6 +58,18 @@ class ScopedJDResponse(BaseModel):
     matching_jd: JobDescriptionDTO
     jd_profile: dict[str, Any] = Field(default_factory=dict)
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class StatelessCVExtractResponse(BaseModel):
+    request_id: str
+    status: Literal["ok"] = "ok"
+    cv_id: str
+    file_sha256: str
+    filename: str | None = None
+    matching_profile: CVProfileDTO
+    resume_profile: dict[str, Any] = Field(default_factory=dict)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    vectors: MultiVectorDTO | None = None
 
 
 class ScopedCVResponse(BaseModel):
@@ -126,6 +147,18 @@ class ScopedCVDeleteResponse(BaseModel):
     cv_id: str
     deleted: bool
     total_indexed_in_scope: int
+
+
+class StatelessMatchResponse(BaseModel):
+    request_id: str
+    status: Literal["ok"] = "ok"
+    jd_id: str
+    total_candidates: int
+    returned_count: int
+    matched_at_utc: str
+    use_reranker: bool
+    weights_used: dict[str, float]
+    results: list[MatchResultItemDTO] = Field(default_factory=list)
 
 
 class ScopedMatchResponse(BaseModel):

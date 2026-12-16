@@ -176,6 +176,167 @@ def test_jd_parser_formdata_json_get_put_and_preserve_cvs(tmp_path: Path) -> Non
         assert r_put.json()["metadata"]["manual_override"] is True
 
 
+def test_stateless_jd_extract_returns_matching_jd_and_profile_without_persisting(
+    tmp_path: Path,
+) -> None:
+    client, result_root = _build_test_client(tmp_path)
+    with client:
+        r = client.post(
+            "/api/v1/jds/extract",
+            json={
+                "content": "# Backend Intern\n\n- Python\n- PostgreSQL\n",
+                "content_format": "md",
+                "jd_id": "POS_UUID_123",
+            },
+        )
+        assert r.status_code == 200
+        body = r.json()
+        assert body["status"] == "ok"
+        assert body["request_id"]
+        assert body["matching_jd"]["jd_id"] == "POS_UUID_123"
+        assert body["matching_jd"]["role_title"]
+        assert isinstance(body["jd_profile"], dict)
+        assert body["jd_profile"]
+        assert isinstance(body["metadata"], dict)
+        assert "created_scope" not in body
+        assert set(body["vectors"].keys()) == {"skills", "experience", "role"}
+        assert len(body["vectors"]["skills"]) > 0
+
+        r_no_vec = client.post(
+            "/api/v1/jds/extract",
+            json={
+                "content": "# Backend Intern\n\n- Python\n",
+                "content_format": "md",
+                "include_vectors": False,
+            },
+        )
+        assert r_no_vec.status_code == 200
+        assert r_no_vec.json()["vectors"] is None
+
+        # Must not persist any scope/files on disk
+        assert list(result_root.iterdir()) == [] if result_root.exists() else True
+
+
+def test_stateless_cv_extract_returns_matching_profile_without_persisting(
+    tmp_path: Path,
+) -> None:
+    client, result_root = _build_test_client(tmp_path)
+    cv_pdf = _make_pdf_bytes(
+        "Nguyen Van A\nBackend Engineer\nSkills: Python, FastAPI, PostgreSQL\n2 years experience"
+    )
+    with client:
+        r = client.post(
+            "/api/v1/cvs/extract",
+            data={"cv_id": "CV_UUID_456"},
+            files={"file": ("candidate_a.pdf", cv_pdf, "application/pdf")},
+        )
+        assert r.status_code == 200
+        body = r.json()
+        assert body["status"] == "ok"
+        assert body["request_id"]
+        assert body["cv_id"] == "CV_UUID_456"
+        assert len(body["file_sha256"]) == 64
+        assert body["filename"] == "candidate_a.pdf"
+        assert body["matching_profile"]["cv_id"] == "CV_UUID_456"
+        assert isinstance(body["resume_profile"], dict)
+        assert body["resume_profile"]
+        assert isinstance(body["metadata"], dict)
+        assert "upsert_action" not in body
+        assert set(body["vectors"].keys()) == {"skills", "experience", "role"}
+        assert len(body["vectors"]["skills"]) > 0
+
+        r_no_vec = client.post(
+            "/api/v1/cvs/extract",
+            data={"cv_id": "CV_NO_VEC", "include_vectors": "false"},
+            files={"file": ("candidate_a.pdf", cv_pdf, "application/pdf")},
+        )
+        assert r_no_vec.status_code == 200
+        assert r_no_vec.json()["vectors"] is None
+
+        # Must not persist any scope/files on disk
+        assert list(result_root.iterdir()) == [] if result_root.exists() else True
+
+
+def test_stateless_matching_end_to_end_without_reencoding(tmp_path: Path) -> None:
+    client, result_root = _build_test_client(tmp_path)
+    cv_pdf_1 = _make_pdf_bytes(
+        "Alice\nBackend Engineer\nSkills: Python, FastAPI, PostgreSQL\n2 years experience"
+    )
+    cv_pdf_2 = _make_pdf_bytes(
+        "Bob\nMarketing Intern\nSkills: Content Writing, SEO\n0 years experience"
+    )
+    with client:
+        jd_res = client.post(
+            "/api/v1/jds/extract",
+            json={
+                "content": "# Backend Intern\n\n## Requirements\n- Python, FastAPI, PostgreSQL\n",
+                "content_format": "md",
+                "jd_id": "JD_STATELESS_1",
+            },
+        )
+        assert jd_res.status_code == 200
+        jd_body = jd_res.json()
+
+        cv1_res = client.post(
+            "/api/v1/cvs/extract",
+            data={"cv_id": "CV_ALICE"},
+            files={"file": ("alice.pdf", cv_pdf_1, "application/pdf")},
+        )
+        cv2_res = client.post(
+            "/api/v1/cvs/extract",
+            data={"cv_id": "CV_BOB"},
+            files={"file": ("bob.pdf", cv_pdf_2, "application/pdf")},
+        )
+        assert cv1_res.status_code == 200
+        assert cv2_res.status_code == 200
+
+        # Ensure stateless matching never calls encoder_port again
+        encoder = client.app.state.container.matching_container.encoder_port
+
+        def _fail_encode(*_args: object, **_kwargs: object) -> object:
+            raise AssertionError("encoder_port must not be called during stateless matching")
+
+        encoder.encode_jd = _fail_encode  # type: ignore[method-assign]
+        encoder.encode_cv = _fail_encode  # type: ignore[method-assign]
+
+        match_res = client.post(
+            "/api/v1/matching/stateless",
+            json={
+                "jd": {
+                    "matching_jd": jd_body["matching_jd"],
+                    "vectors": jd_body["vectors"],
+                },
+                "candidates": [
+                    {
+                        "matching_profile": cv1_res.json()["matching_profile"],
+                        "vectors": cv1_res.json()["vectors"],
+                    },
+                    {
+                        "matching_profile": cv2_res.json()["matching_profile"],
+                        "vectors": cv2_res.json()["vectors"],
+                    },
+                ],
+                "top_k": 5,
+                "use_reranker": False,
+            },
+        )
+        assert match_res.status_code == 200
+        match_body = match_res.json()
+        assert match_body["status"] == "ok"
+        assert match_body["jd_id"] == "JD_STATELESS_1"
+        assert match_body["total_candidates"] == 2
+        assert match_body["returned_count"] == 2
+        assert match_body["use_reranker"] is False
+        assert match_body["results"][0]["rank"] == 1
+        assert match_body["results"][0]["profile_summary"] is not None
+
+        # Must not persist any scope/files on disk
+        assert list(result_root.iterdir()) == [] if result_root.exists() else True
+
+        # Must not persist any scope/files on disk
+        assert list(result_root.iterdir()) == [] if result_root.exists() else True
+
+
 def test_full_end_to_end_jd_cv_upsert_batch_matching_and_scopes(tmp_path: Path) -> None:
     client, _ = _build_test_client(tmp_path)
     batch_id = "BATCH_SUMMER_2026"
